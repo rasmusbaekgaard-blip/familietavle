@@ -1,0 +1,65 @@
+name: Byg APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  byg:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.FAMILIE_KEYSTORE_BASE64 }}
+
+    steps:
+      - name: Hent koden
+        uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Fast signeringsnøgle (hvis den er sat op)
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/familie.jks"
+          echo "FAMILIE_KEYSTORE_FILE=$RUNNER_TEMP/familie.jks" >> "$GITHUB_ENV"
+          echo "FAMILIE_KEYSTORE_PASSWORD=${{ secrets.FAMILIE_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "FAMILIE_KEY_ALIAS=${{ secrets.FAMILIE_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "FAMILIE_KEY_PASSWORD=${{ secrets.FAMILIE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Byg
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Omdøb APK-filer
+        run: |
+          mkdir -p ud
+          cp app/build/outputs/apk/debug/app-debug.apk ud/Familietavlen-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk ud/Familietavlen.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Familietavlen-apk
+          path: ud/*.apk
+
+      - name: Udgiv som release (så APK-filen kan hentes direkte)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Familietavlen build ${{ github.run_number }}
+          body: Automatisk bygget fra ${{ github.sha }}
+          files: ud/*.apk

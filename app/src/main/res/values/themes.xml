@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tavle_baggrund">#FF15191E</color>
+    <color name="ikon_forgrund">#FFF2C14E</color>
+
+    <style name="Theme.Familietavlen" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tavle_baggrund</item>
+        <item name="android:statusBarColor">@color/tavle_baggrund</item>
+        <item name="android:navigationBarColor">@color/tavle_baggrund</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>
