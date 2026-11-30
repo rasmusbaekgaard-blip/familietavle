@@ -261,7 +261,6 @@ fun MailSektion(container: AppContainer, s: Indstillinger) {
                 Text("Tilføj $email")
             }
         }
-        }
     }
 }
 
