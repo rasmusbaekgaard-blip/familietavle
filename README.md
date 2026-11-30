@@ -15,7 +15,7 @@ Den færdige APK ligger under **Releases** (nyeste `build-N` → `Familietavlen.
 - **Indkøb**: faste varer-knapper, forslag mens man skriver og stemmeinput på dansk ("to liter mælk, æg og rugbrød"). Ens varer lægges sammen, listen grupperes efter butiksafdeling, og man kan se, hvem der har tilføjet hvad. Listen kan sendes via Gmail (PIN).
 - **Noter**: sticky notes (vælg, om de vises på forsiden) og huskeliste.
 - **Natdæmpning**: mellem de valgte tider dæmpes skærmen til minimum med et svagt ur og morgendagens første aftale. Et tryk vækker tavlen i 2 minutter.
-- **Fuld skærm og kiosk**: appen fastgøres (skærmfastgørelse) og kan vælges som startskærm-app. Den genstarter efter crash og strømsvigt, og tilbage-knappen lukker den ikke. Efter 3 minutter uden brug vender den tilbage til forsiden.
+- **Fuld skærm og kiosk**: appen fastgøres (skærmfastgørelse) og kan vælges som startskærm-app. Den genstarter efter crash og strømsvigt, og tilbage-knappen lukker den ikke. Efter 2 minutter uden brug vender den tilbage til forsiden.
 - **Voksen-PIN**: kræves til indstillinger, sletning, pligter og stjerner, afsendelse af indkøbslisten og til at forlade fuld skærm. Ved "Glemt koden?" sendes en engangskode til Google-kontoen.
 - **Backup**: hver nat kl. 03 til Google Drive (skjult app-mappe). De seneste 14 backups gemmes, og man kan gendanne en backup fra Indstillinger.
 

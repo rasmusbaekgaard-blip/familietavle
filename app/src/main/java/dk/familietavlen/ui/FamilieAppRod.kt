@@ -107,7 +107,7 @@ enum class Fane(val titel: String, val ikon: ImageVector) {
 }
 
 /** Efter så lang tid uden berøring vender tavlen selv tilbage til forsiden. */
-private const val TILBAGE_TIL_HJEM_MS = 3 * 60 * 1000L
+private const val TILBAGE_TIL_HJEM_MS = 2 * 60 * 1000L
 
 /** Så længe er skærmen vågen om natten efter et tryk. */
 private const val VAAGEN_OM_NATTEN_MS = 2 * 60 * 1000L
@@ -153,8 +153,10 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
         while (true) {
             delay(10_000)
             nuMs = System.currentTimeMillis()
-            if (fane != Fane.HJEM && nuMs - sidstRoert.longValue > TILBAGE_TIL_HJEM_MS) {
-                fane = Fane.HJEM
+            if (nuMs - sidstRoert.longValue > TILBAGE_TIL_HJEM_MS) {
+                if (fane != Fane.HJEM) fane = Fane.HJEM
+                // Luk et åbent PIN-tastatur og lås igen.
+                if (vagt.aktivAnmodning != null) vagt.afslut(false)
                 container.pin.laas()
             }
         }
