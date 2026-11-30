@@ -296,7 +296,7 @@ private fun DagSkemaDialog(
                                 )
                             }
                             paaLuk()
-                        }) { Text("Gem for denne dag") }
+                        }) { Text("Gem dagen") }
                     }
                 }
             }

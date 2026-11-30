@@ -2,6 +2,7 @@ package dk.familietavlen
 
 import android.graphics.Bitmap
 import android.util.Log
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.printToLog
@@ -197,7 +198,7 @@ class SkaermTest {
             foto("grundskema_ny_time")
             compose.onAllNodesWithText("Annuller").onLast().performClick()
             Thread.sleep(500)
-            compose.onNodeWithText("Børnehave").performClick()
+            compose.onAllNodesWithText("Børnehave").onLast().performClick()
             Thread.sleep(800)
             foto("grundskema_boernehave")
             compose.onNodeWithContentDescription("Tilbage til indstillinger").performClick()
@@ -208,7 +209,7 @@ class SkaermTest {
             fane("SKOLE")
             foto("skole_uge")
             compose.onAllNodesWithText("Ret dagen").onFirst().performClick()
-            vent("Gem for denne dag")
+            vent("Gem dagen")
             foto("skole_ret_dag")
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
@@ -257,7 +258,7 @@ class SkaermTest {
             compose.onNodeWithText("Søg").performTextInput("Kalvefrikassé")
             Thread.sleep(600)
             foto("opskrift_ny_ret")
-            compose.onNodeWithText("Kalvefrikassé").performTextReplacement("Lasagne")
+            compose.onNode(hasSetTextAction()).performTextReplacement("Lasagne")
             Thread.sleep(600)
             compose.onAllNodesWithText("Lasagne").onFirst().performClick()
             foto("opskrift_lasagne")
