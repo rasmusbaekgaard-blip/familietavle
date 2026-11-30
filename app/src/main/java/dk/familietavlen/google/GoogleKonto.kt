@@ -48,15 +48,18 @@ class GoogleKonto(private val context: Context, private val settings: SettingsRe
     fun resultatFraIntent(data: android.content.Intent?): AuthorizationResult =
         Identity.getAuthorizationClient(context).getAuthorizationResultFromIntent(data)
 
-    /** Henter en adgangsnøgle uden at vise noget. Kaster IkkeLoggetIndException hvis det ikke kan lade sig gøre. */
-    suspend fun token(): String {
-        val konto = settings.nu().googleKonto ?: throw IkkeLoggetIndException("Ikke logget ind med Google")
+    /**
+     * Henter en adgangsnøgle uden at vise noget – for [konto], eller den primære konto.
+     * Kaster IkkeLoggetIndException hvis det ikke kan lade sig gøre.
+     */
+    suspend fun token(konto: String? = null): String {
+        val konto = konto ?: settings.nu().googleKonto ?: throw IkkeLoggetIndException("Ikke logget ind med Google")
         val res = try {
             autoriser(konto)
         } catch (e: Exception) {
             throw IkkeLoggetIndException("Google-login fejlede: ${e.message}")
         }
-        if (res.hasResolution()) throw IkkeLoggetIndException("Log ind med Google igen under Indstillinger")
+        if (res.hasResolution()) throw IkkeLoggetIndException("$konto skal logge ind igen under Indstillinger → Google")
         return res.accessToken ?: throw IkkeLoggetIndException("Ingen adgang fra Google")
     }
 

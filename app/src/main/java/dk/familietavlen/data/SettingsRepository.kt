@@ -18,6 +18,9 @@ import org.json.JSONObject
 
 val Context.familieDataStore: DataStore<Preferences> by preferencesDataStore(name = "indstillinger")
 
+/** En Google-konto der er logget ind på tavlen, og hvem i familien den tilhører. */
+data class GoogleKontoValg(val email: String, val profilId: Long?)
+
 /** En Google-kalender man har valgt at vise og/eller skrive til. */
 data class KalenderValg(
     val id: String,
@@ -28,6 +31,8 @@ data class KalenderValg(
     val kanSkrive: Boolean,
     /** Den person i familien, kalenderen tilhører (bruges til farve og billede). */
     val profilId: Long? = null,
+    /** Den Google-konto, kalenderen hentes og skrives med. */
+    val konto: String = "",
 )
 
 data class Indstillinger(
@@ -40,7 +45,9 @@ data class Indstillinger(
     val natStart: Int = 22 * 60,
     val natSlut: Int = 6 * 60,
     val mailModtagere: List<String> = emptyList(),
+    /** Den første (primære) konto – bruges til backup og som standard-afsender. */
     val googleKonto: String? = null,
+    val googleKonti: List<GoogleKontoValg> = emptyList(),
     val kalendere: List<KalenderValg> = emptyList(),
     val sidsteSync: Long = 0L,
     val syncFejl: String? = null,
@@ -60,6 +67,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val natSlut = intPreferencesKey("nat_slut")
         val mail = stringSetPreferencesKey("mail_modtagere")
         val google = stringPreferencesKey("google_konto")
+        val konti = stringPreferencesKey("google_konti")
         val kalendere = stringPreferencesKey("kalendere")
         val sidsteSync = longPreferencesKey("sidste_sync")
         val syncFejl = stringPreferencesKey("sync_fejl")
@@ -68,6 +76,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     val indstillinger: Flow<Indstillinger> = store.data.map { p ->
+        // Tidligere versioner havde kun én konto (google_konto).
+        val konti = laesKonti(p[K.konti]).ifEmpty { p[K.google]?.let { listOf(GoogleKontoValg(it, null)) } ?: emptyList() }
+        val primaer = konti.firstOrNull()?.email
         Indstillinger(
             opstartFaerdig = p[K.opstartFaerdig] ?: false,
             aktivProfilId = p[K.aktivProfil],
@@ -77,8 +88,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             natStart = p[K.natStart] ?: (22 * 60),
             natSlut = p[K.natSlut] ?: (6 * 60),
             mailModtagere = (p[K.mail] ?: emptySet()).sorted(),
-            googleKonto = p[K.google],
-            kalendere = laesKalendere(p[K.kalendere]),
+            googleKonto = primaer,
+            googleKonti = konti,
+            kalendere = laesKalendere(p[K.kalendere], primaer),
             sidsteSync = p[K.sidsteSync] ?: 0L,
             syncFejl = p[K.syncFejl],
             sidsteBackup = p[K.sidsteBackup] ?: 0L,
@@ -100,13 +112,57 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun saetMailModtagere(liste: List<String>) = store.edit { it[K.mail] = liste.toSet() }
 
-    suspend fun saetGoogleKonto(email: String?) = store.edit {
-        if (email == null) {
-            it.remove(K.google)
+    /** Tilføjer (eller opdaterer) en Google-konto. Eksisterende konti beholder deres plads. */
+    suspend fun tilfoejGoogleKonto(email: String, profilId: Long?) = store.edit { p ->
+        val gamle = nuvaerendeKonti(p)
+        val ny = if (gamle.any { it.email.equals(email, true) }) {
+            gamle.map { if (it.email.equals(email, true)) GoogleKontoValg(it.email, profilId ?: it.profilId) else it }
         } else {
-            it[K.google] = email
+            gamle + GoogleKontoValg(email, profilId)
         }
+        // Gem kalendernes konto eksplicit, før den gamle enkelt-konto fjernes.
+        p[K.kalendere] = skrivKalendere(laesKalendere(p[K.kalendere], gamle.firstOrNull()?.email))
+        p[K.konti] = skrivKonti(ny)
+        p.remove(K.google)
         Unit
+    }
+
+    suspend fun saetKontoProfil(email: String, profilId: Long?) = store.edit { p ->
+        p[K.konti] = skrivKonti(nuvaerendeKonti(p).map { if (it.email == email) it.copy(profilId = profilId) else it })
+        p.remove(K.google)
+        Unit
+    }
+
+    /** Fjerner en konto og dens kalendere. */
+    suspend fun fjernGoogleKonto(email: String) = store.edit { p ->
+        val foer = nuvaerendeKonti(p)
+        val kal = laesKalendere(p[K.kalendere], foer.firstOrNull()?.email).filter { it.konto != email }
+        p[K.kalendere] = skrivKalendere(kal)
+        p[K.konti] = skrivKonti(foer.filter { it.email != email })
+        p.remove(K.google)
+        Unit
+    }
+
+    private fun nuvaerendeKonti(p: Preferences): List<GoogleKontoValg> =
+        laesKonti(p[K.konti]).ifEmpty { p[K.google]?.let { listOf(GoogleKontoValg(it, null)) } ?: emptyList() }
+
+    private fun laesKonti(tekst: String?): List<GoogleKontoValg> {
+        if (tekst.isNullOrBlank()) return emptyList()
+        return try {
+            val a = JSONArray(tekst)
+            (0 until a.length()).map { i ->
+                val o = a.getJSONObject(i)
+                GoogleKontoValg(o.getString("email"), o.optLong("profil", -1L).takeIf { it > 0 })
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun skrivKonti(liste: List<GoogleKontoValg>): String {
+        val a = JSONArray()
+        liste.forEach { a.put(JSONObject().put("email", it.email).put("profil", it.profilId ?: -1L)) }
+        return a.toString()
     }
 
     suspend fun saetKalendere(liste: List<KalenderValg>) = store.edit { it[K.kalendere] = skrivKalendere(liste) }
@@ -161,7 +217,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
-    private fun laesKalendere(tekst: String?): List<KalenderValg> {
+    private fun laesKalendere(tekst: String?, primaer: String?): List<KalenderValg> {
         if (tekst.isNullOrBlank()) return emptyList()
         return try {
             val a = JSONArray(tekst)
@@ -175,6 +231,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                     skriv = o.optBoolean("skriv", false),
                     kanSkrive = o.optBoolean("kanSkrive", true),
                     profilId = o.optLong("profil", -1L).takeIf { it > 0 },
+                    konto = o.optString("konto", "").ifBlank { primaer.orEmpty() },
                 )
             }
         } catch (e: Exception) {
@@ -190,6 +247,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                     .put("id", k.id).put("navn", k.navn).put("farve", k.farve)
                     .put("vis", k.vis).put("skriv", k.skriv).put("kanSkrive", k.kanSkrive)
                     .put("profil", k.profilId ?: -1L)
+                    .put("konto", k.konto)
             )
         }
         return a.toString()

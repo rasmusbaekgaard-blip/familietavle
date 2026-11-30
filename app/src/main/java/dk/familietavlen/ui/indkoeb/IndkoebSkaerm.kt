@@ -180,7 +180,9 @@ fun IndkoebSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                                 sender = true
                                 scope.launch {
                                     besked = try {
-                                        val token = container.google.token()
+                                        // Send fra den aktive persons egen konto, hvis personen har en – ellers fra den primære.
+                                        val konto = indstillinger?.googleKonti?.firstOrNull { it.profilId != null && it.profilId == aktivProfil?.id }?.email
+                                        val token = container.google.token(konto)
                                         val html = Indkoeb.mailHtml(varer.filter { !it.checked }, profiler, aktivProfil?.name)
                                         GmailApi.send(token, modtagere, "Indkøbsliste " + LocalDate.now().format(DateTimeFormatter.ofPattern("d/M")), html)
                                         "Sendt til ${modtagere.joinToString(", ")}"

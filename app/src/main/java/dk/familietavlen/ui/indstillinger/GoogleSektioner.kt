@@ -46,6 +46,7 @@ import dk.familietavlen.AppContainer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.familietavlen.data.Indstillinger
 import dk.familietavlen.data.ProfileEntity
+import dk.familietavlen.data.Rolle
 import dk.familietavlen.google.BackupFil
 import dk.familietavlen.google.GoogleHjaelp
 import dk.familietavlen.google.rememberGoogleLogin
@@ -77,31 +78,46 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
     val scope = rememberCoroutineScope()
     var besked by remember { mutableStateOf<String?>(null) }
     var arbejder by remember { mutableStateOf(false) }
-    var bekraeftLogUd by remember { mutableStateOf(false) }
+    var vaelgPerson by remember { mutableStateOf(false) }
+    var logUdKonto by remember { mutableStateOf<String?>(null) }
     val profiler by container.db.profileDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val login = rememberGoogleLogin(container) { email, fejl ->
-        besked = fejl ?: "Forbundet som $email"
+        besked = fejl ?: "Forbundet: $email"
         arbejder = false
     }
 
     Kort("Google") {
-        if (s.googleKonto == null) {
+        if (s.googleKonti.isEmpty()) {
             Text("Ikke forbundet", style = MaterialTheme.typography.bodyLarge)
             Daempet(
                 "Log ind for tovejs-kalender, afsendelse af indkøbslisten via Gmail og natlig backup til Google Drive. " +
-                    "Hvis login-vinduet ikke åbner, så tryk først \"Forlad fuld skærm\"."
+                    "I kan forbinde flere konti, fx én til hver voksen. Hvis login-vinduet ikke åbner, så tryk først \"Forlad fuld skærm\"."
             )
             Spacer(Modifier.height(10.dp))
-            Button(onClick = { arbejder = true; besked = null; login() }, enabled = !arbejder) { Text("Log ind med Google") }
+            Button(onClick = { vaelgPerson = true }, enabled = !arbejder) { Text("Log ind med Google") }
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Forbundet som", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(s.googleKonto, style = MaterialTheme.typography.titleMedium)
+            Text("Konti", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            s.googleKonti.forEachIndexed { i, k ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(k.email, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (i == 0) Text("Bruges til backup", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    PersonVaelger(profiler, k.profilId) { pid ->
+                        scope.launch {
+                            container.settings.saetKontoProfil(k.email, pid)
+                            // Kontoens egen (primære) kalender følger personen.
+                            container.settings.saetKalendere(
+                                container.settings.nu().kalendere.map { if (it.id.equals(k.email, true)) it.copy(profilId = pid) else it }
+                            )
+                            container.sync.snart()
+                        }
+                    }
+                    TextButton(onClick = { logUdKonto = k.email }) { Text("Log ud") }
                 }
-                TextButton(onClick = { bekraeftLogUd = true }) { Text("Log ud") }
             }
-            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { vaelgPerson = true }, enabled = !arbejder) { Text("Tilføj Google-konto") }
+            Spacer(Modifier.height(10.dp))
             val sidst = if (s.sidsteSync > 0) "Sidst synkroniseret ${container.backup.formatTid(s.sidsteSync)}" else "Ikke synkroniseret endnu"
             Daempet(sidst)
             s.syncFejl?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -118,25 +134,25 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
                 OutlinedButton(enabled = !arbejder, onClick = {
                     arbejder = true
                     scope.launch {
-                        besked = try {
-                            GoogleHjaelp.opdaterKalendere(container, container.google.token())
-                            "Kalenderlisten er opdateret"
-                        } catch (e: Exception) {
-                            "Kunne ikke hente kalendere: ${e.message?.take(120)}"
-                        }
+                        val fejl = GoogleHjaelp.opdaterAlleKalendere(container)
+                        besked = if (fejl.isEmpty()) "Kalenderlisten er opdateret" else fejl.joinToString("\n")
                         arbejder = false
                     }
                 }) { Text("Hent kalendere igen") }
             }
             Spacer(Modifier.height(12.dp))
             Text("Kalendere", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Daempet("Vælg hvem hver kalender tilhører – så får aftalerne personens farve og billede. \"Vis\" = vises på tavlen. \"Skriv\" = nye aftaler fra tavlen lægges her. Bed din partner dele sin kalender med ${s.googleKonto} med \"Foretag ændringer i begivenheder\".")
+            Daempet("Vælg hvem hver kalender tilhører – så får aftalerne personens farve og billede. \"Vis\" = vises på tavlen. \"Skriv\" = nye aftaler fra tavlen lægges her.")
             if (s.kalendere.isEmpty()) TomTekst("Ingen kalendere hentet endnu")
+            val flereKonti = s.googleKonti.size > 1
             s.kalendere.forEach { k ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Prik(k.farve.somFarve(), 16.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(k.navn, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(k.navn, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (flereKonti) Text(k.konto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     PersonVaelger(profiler, k.profilId) { pid ->
                         scope.launch {
                             container.settings.saetKalendere(s.kalendere.map { if (it.id == k.id) it.copy(profilId = pid) else it })
@@ -163,17 +179,45 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
         }
     }
 
-    if (bekraeftLogUd) {
+    if (vaelgPerson) {
+        AlertDialog(
+            onDismissRequest = { vaelgPerson = false },
+            title = { Text("Hvem er Google-kontoen til?") },
+            text = {
+                Column {
+                    Daempet("Kontoens egen kalender får personens farve og billede. Bagefter vælger du kontoen – eller tilføjer en ny til tabletten.")
+                    Spacer(Modifier.height(8.dp))
+                    (profiler.filter { it.role == Rolle.VOKSEN } + profiler.filter { it.role != Rolle.VOKSEN }).forEach { p ->
+                        TextButton(onClick = {
+                            vaelgPerson = false
+                            arbejder = true
+                            besked = null
+                            login(p.id)
+                        }) { Text("${p.emoji}  ${p.name}", style = MaterialTheme.typography.titleMedium) }
+                    }
+                    TextButton(onClick = {
+                        vaelgPerson = false
+                        arbejder = true
+                        besked = null
+                        login(null)
+                    }) { Text("Ingen bestemt person") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { vaelgPerson = false }) { Text("Annuller") } },
+        )
+    }
+
+    logUdKonto?.let { email ->
         BekraeftDialog(
-            titel = "Log ud af Google?",
-            tekst = "Aftaler hentet fra Google fjernes fra tavlen. Selve kalenderne i Google røres ikke.",
+            titel = "Log $email ud?",
+            tekst = "Kontoens kalendere fjernes fra tavlen. Selve kalenderne i Google røres ikke.",
             knap = "Log ud",
             paaJa = {
-                bekraeftLogUd = false
-                scope.launch { GoogleHjaelp.logUd(container) }
-                besked = "Logget ud"
+                logUdKonto = null
+                scope.launch { GoogleHjaelp.logUd(container, email) }
+                besked = "$email er logget ud"
             },
-            paaNej = { bekraeftLogUd = false },
+            paaNej = { logUdKonto = null },
         )
     }
 }
@@ -212,10 +256,11 @@ fun MailSektion(container: AppContainer, s: Indstillinger) {
                 ny = ""
             }) { Text("Tilføj") }
         }
-        if (s.googleKonto != null && s.googleKonto !in s.mailModtagere) {
-            TextButton(onClick = { scope.launch { container.settings.saetMailModtagere(s.mailModtagere + s.googleKonto) } }) {
-                Text("Tilføj ${s.googleKonto}")
+        s.googleKonti.map { it.email }.filter { it !in s.mailModtagere }.forEach { email ->
+            TextButton(onClick = { scope.launch { container.settings.saetMailModtagere(s.mailModtagere + email) } }) {
+                Text("Tilføj $email")
             }
+        }
         }
     }
 }

@@ -25,7 +25,7 @@ class SyncArbejder(context: Context, params: WorkerParameters) : CoroutineWorker
 class BackupArbejder(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
-        if (c.settings.nu().googleKonto == null) return Result.success()
+        if (c.settings.nu().googleKonti.isEmpty()) return Result.success()
         val fejl = c.backup.lav()
         return if (fejl == null) Result.success() else Result.retry()
     }

@@ -36,23 +36,39 @@ class Synkronisering(
     /** Returnerer null hvis alt gik godt, ellers en fejltekst. */
     suspend fun synkroniser(): String? = laas.withLock {
         val s = settings.nu()
-        if (s.googleKonto == null) return@withLock null
-        val fejl = try {
-            val token = google.token()
-            sendAendringer(token)
-            hentAlt(token, s.kalendere.filter { it.vis })
-            null
-        } catch (e: IkkeLoggetIndException) {
-            e.message
+        if (s.googleKonti.isEmpty()) return@withLock null
+        val primaer = s.googleKonto.orEmpty()
+        val fejl = mutableListOf<String>()
+        val tokens = HashMap<String, String?>()
+        // Én adgangsnøgle pr. konto pr. synkronisering. En konto der mangler login springes over.
+        val hent: suspend (String) -> String? = { konto ->
+            val k = konto.ifBlank { primaer }
+            if (tokens.containsKey(k)) {
+                tokens[k]
+            } else {
+                val t = try {
+                    google.token(k)
+                } catch (e: IkkeLoggetIndException) {
+                    fejl += e.message ?: "$k er ikke logget ind"
+                    null
+                }
+                tokens[k] = t
+                t
+            }
+        }
+        try {
+            sendAendringer(s.kalendere.associate { it.id to it.konto }, hent)
+            hentAlt(s.kalendere.filter { it.vis }, hent)
         } catch (e: Exception) {
             Log.w("Sync", "Synkronisering fejlede", e)
-            "Synkronisering fejlede: ${e.message?.take(120)}"
+            fejl += "Synkronisering fejlede: ${e.message?.take(120)}"
         }
-        settings.saetSyncStatus(System.currentTimeMillis(), fejl)
-        fejl
+        val tekst = fejl.distinct().joinToString("\n").ifBlank { null }
+        settings.saetSyncStatus(System.currentTimeMillis(), tekst)
+        tekst
     }
 
-    private suspend fun sendAendringer(token: String) {
+    private suspend fun sendAendringer(kontoFor: Map<String, String>, hent: suspend (String) -> String?) {
         for (e in dao.getPending()) {
             val kal = e.googleCalendarId
             if (kal == null) {
@@ -60,6 +76,7 @@ class Synkronisering(
                 if (e.syncStatus == SyncStatus.SLET) dao.deleteById(e.id) else dao.upsert(e.copy(syncStatus = SyncStatus.OK))
                 continue
             }
+            val token = hent(kontoFor[kal].orEmpty()) ?: continue
             try {
                 when (e.syncStatus) {
                     SyncStatus.OPRET -> {
@@ -92,11 +109,12 @@ class Synkronisering(
         }
     }
 
-    private suspend fun hentAlt(token: String, kalendere: List<dk.familietavlen.data.KalenderValg>) {
+    private suspend fun hentAlt(kalendere: List<dk.familietavlen.data.KalenderValg>, hent: suspend (String) -> String?) {
         val nu = System.currentTimeMillis()
         val fra = nu - 14L * 24 * 3_600_000
         val til = nu + 180L * 24 * 3_600_000
         for (k in kalendere) {
+            val token = hent(k.konto) ?: continue
             val id = k.id
             val farve = k.farve
             val liste = KalenderApi.begivenheder(token, id, fra, til)
@@ -190,5 +208,11 @@ class Synkronisering(
     /** Når man logger ud: fjern alt hentet fra Google. */
     suspend fun glemGoogle() {
         dao.deleteAllSynced()
+    }
+
+    /** Fjern begivenheder fra kalendere, der ikke længere er valgt (fx efter en konto er logget ud). */
+    suspend fun ryddOp() {
+        val tilbage = settings.nu().kalendere.filter { it.vis }.map { it.id }
+        dao.deleteNotInCalendars(tilbage)
     }
 }
