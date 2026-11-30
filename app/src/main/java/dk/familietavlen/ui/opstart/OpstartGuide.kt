@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,9 +59,9 @@ fun OpstartGuide(container: AppContainer) {
         }
     }
 
-    Box(Modifier.fillMaxSize().padding(40.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         when (trin) {
-            Trin.VELKOMMEN -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Trin.VELKOMMEN -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Icon(Icons.Default.FamilyRestroom, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(120.dp))
                 Spacer(Modifier.height(16.dp))
                 Text("Velkommen til Familietavlen", style = MaterialTheme.typography.displaySmall)
@@ -108,7 +109,7 @@ fun OpstartGuide(container: AppContainer) {
             }
 
             Trin.FAMILIE -> Row(Modifier.fillMaxSize()) {
-                Column(Modifier.width(380.dp).padding(end = 32.dp)) {
+                Column(Modifier.width(380.dp).padding(end = 32.dp).verticalScroll(rememberScrollState())) {
                     Text("Familien", style = MaterialTheme.typography.displaySmall)
                     Spacer(Modifier.height(12.dp))
                     Text(
@@ -116,7 +117,7 @@ fun OpstartGuide(container: AppContainer) {
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.height(24.dp))
                     val harVoksen = profiler.any { it.role == Rolle.VOKSEN }
                     if (!harVoksen) {
                         Text("Tilføj mindst én voksen for at fortsætte.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -134,7 +135,7 @@ fun OpstartGuide(container: AppContainer) {
                 )
             }
 
-            Trin.FAERDIG -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(820.dp)) {
+            Trin.FAERDIG -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 820.dp).verticalScroll(rememberScrollState())) {
                 Text("Næsten færdig", style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(20.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
