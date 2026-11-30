@@ -104,8 +104,8 @@ fun HjemSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                     BoernehaveKort(vm, Modifier.weight(0.75f).fillMaxWidth())
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = mellemrum) {
-                    PligterKort(vm, Modifier.weight(1f).fillMaxWidth())
-                    HuskeKort(vm, aktivProfil, Modifier.weight(1f).fillMaxWidth())
+                    PligterKort(vm, Modifier.weight(1.25f).fillMaxWidth())
+                    HuskeKort(vm, aktivProfil, Modifier.weight(0.75f).fillMaxWidth())
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -341,14 +341,14 @@ private fun PligtKnap(p: PligtIDag, farve: Color, paaTryk: () -> Unit) {
         onClick = paaTryk,
         shape = RoundedCornerShape(14.dp),
         color = if (p.udfoert) farve.copy(alpha = 0.30f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.heightIn(min = 52.dp),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (p.udfoert) "✅" else p.pligt.icon, fontSize = 22.sp)
-            Spacer(Modifier.width(8.dp))
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (p.udfoert) "✅" else p.pligt.icon, fontSize = 20.sp)
+            Spacer(Modifier.width(6.dp))
             Text(
                 p.pligt.title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 textDecoration = if (p.udfoert) TextDecoration.LineThrough else null,
                 color = if (p.udfoert) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
