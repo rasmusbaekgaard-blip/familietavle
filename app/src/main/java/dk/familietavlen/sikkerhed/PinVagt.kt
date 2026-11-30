@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -240,7 +241,7 @@ fun PinTastatur(
                             enabled = aktiv,
                             shape = CircleShape,
                             contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(80.dp),
+                            modifier = Modifier.size(80.dp).testTag("pin_$tast"),
                         ) {
                             if (tast == "⌫") {
                                 Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Slet ciffer")

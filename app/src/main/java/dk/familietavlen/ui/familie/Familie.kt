@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -146,7 +147,7 @@ fun ProfilDialog(
                         onValueChange = { navn = it.take(20) },
                         label = { Text("Navn") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("profil_navn"),
                     )
                     Spacer(Modifier.height(16.dp))
                     Text("Rolle", style = MaterialTheme.typography.labelLarge)
@@ -156,6 +157,7 @@ fun ProfilDialog(
                                 selected = rolle == r,
                                 onClick = { rolle = r },
                                 label = { Text(Rolle.navn(r)) },
+                                modifier = Modifier.testTag("rolle_$r"),
                             )
                         }
                     }

@@ -1,0 +1,250 @@
+package dk.familietavlen
+
+import android.graphics.Bitmap
+import android.util.Log
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Gennemgår hele appen i emulatoren (2000×1200 som Lenovo Tab P11) og gemmer skærmbilleder.
+ * Fejl i et trin stopper ikke testen – de skrives i rapport.txt, så alle skærme bliver fotograferet.
+ */
+@RunWith(AndroidJUnit4::class)
+class SkaermTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val instr = InstrumentationRegistry.getInstrumentation()
+    private val app get() = instr.targetContext.applicationContext as FamilieApp
+    private val mappe: File by lazy {
+        File(instr.targetContext.getExternalFilesDir(null), "skaermbilleder").apply { deleteRecursively(); mkdirs() }
+    }
+    private val rapport = StringBuilder()
+    private var nr = 1
+
+    private fun foto(navn: String) {
+        try {
+            compose.waitForIdle()
+        } catch (_: Throwable) {
+        }
+        Thread.sleep(700)
+        val bmp: Bitmap? = instr.uiAutomation.takeScreenshot()
+        if (bmp != null) {
+            File(mappe, String.format("%02d_%s.png", nr++, navn)).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    private fun trin(navn: String, blok: () -> Unit) {
+        try {
+            blok()
+            rapport.append("OK   ").append(navn).append('\n')
+        } catch (t: Throwable) {
+            Log.e("SkaermTest", "Trin fejlede: $navn", t)
+            rapport.append("FEJL ").append(navn).append(": ").append(t.toString().take(400)).append('\n')
+            foto("FEJL_$navn")
+            // Luk eventuelle åbne dialoger
+            repeat(2) { runCatching { compose.onAllNodesWithText("Annuller").onLast().performClick() } }
+        }
+        File(mappe, "rapport.txt").writeText(rapport.toString())
+    }
+
+    private fun vent(tekst: String, ms: Long = 10_000) {
+        compose.waitUntil(ms) { compose.onAllNodesWithText(tekst).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun ventTag(tag: String, ms: Long = 10_000) {
+        compose.waitUntil(ms) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun harTag(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+
+    private fun tastPin(kode: String = "1234") {
+        ventTag("pin_OK")
+        kode.forEach { c -> compose.onNodeWithTag("pin_$c").performClick() }
+        compose.onNodeWithTag("pin_OK").performClick()
+        compose.waitForIdle()
+        Thread.sleep(800)
+    }
+
+    private fun fane(navn: String) {
+        compose.onNodeWithTag("fane_$navn").performClick()
+        compose.waitForIdle()
+        Thread.sleep(600)
+        if (harTag("pin_OK")) tastPin()
+    }
+
+    private fun tilfoejPerson(navn: String, rolle: String) {
+        compose.onNodeWithText("Tilføj familiemedlem").performClick()
+        ventTag("profil_navn")
+        compose.onNodeWithTag("profil_navn").performTextInput(navn)
+        compose.onNodeWithTag("rolle_$rolle").performClick()
+        compose.onNodeWithText("Gem").performClick()
+        vent(navn)
+    }
+
+    @Test
+    fun gennemgang() {
+        runBlocking { app.container.settings.saetKiosk(false) }
+        ActivityScenario.launch(MainActivity::class.java)
+        Thread.sleep(2500)
+        foto("velkommen")
+
+        trin("opstart") {
+            vent("Kom i gang")
+            compose.onNodeWithText("Kom i gang").performClick()
+            foto("pin_opret")
+            tastPin()
+            foto("pin_gentag")
+            tastPin()
+            vent("Tilføj familiemedlem")
+            compose.onNodeWithText("Tilføj familiemedlem").performClick()
+            ventTag("profil_navn")
+            foto("profil_dialog")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            tilfoejPerson("Far", "VOKSEN")
+            tilfoejPerson("Mor", "VOKSEN")
+            tilfoejPerson("Emil", "SKOLEBARN")
+            tilfoejPerson("Ida", "BOERNEHAVEBARN")
+            foto("familie")
+            compose.onNodeWithText("Videre").performClick()
+            vent("Start Familietavlen")
+            foto("naesten_faerdig")
+            compose.onNodeWithText("Start Familietavlen").performClick()
+            ventTag("fane_HJEM", 15_000)
+        }
+        foto("forside_tom")
+
+        trin("indstillinger") {
+            app.container.pin.laas()
+            compose.onNodeWithTag("fane_INDSTILLINGER").performClick()
+            ventTag("pin_OK")
+            foto("pin_dialog")
+            tastPin()
+            vent("Indlæs eksempeldata")
+            foto("indstillinger")
+            compose.onNodeWithText("Indlæs eksempeldata").performScrollTo()
+            foto("indstillinger_nederst")
+            compose.onNodeWithText("Indlæs eksempeldata").performClick()
+            vent("Indlæs")
+            compose.onNodeWithText("Indlæs").performClick()
+            Thread.sleep(2500)
+        }
+
+        trin("forside") {
+            fane("HJEM")
+            Thread.sleep(1500)
+            foto("forside")
+            runCatching { compose.onNodeWithText("Red seng").performClick() }
+            foto("forside_pligt_krydset")
+        }
+
+        trin("kalender") {
+            fane("KALENDER")
+            foto("kalender_uge")
+            compose.onNodeWithText("Måned").performClick()
+            foto("kalender_maaned")
+            compose.onNodeWithText("Dag").performClick()
+            foto("kalender_dag")
+            compose.onNodeWithText("Uge").performClick()
+            compose.onNodeWithText("Ny aftale").performClick()
+            vent("Hvem gælder det?")
+            foto("kalender_ny_aftale")
+            compose.onAllNodesWithText("16:00").onFirst().performClick()
+            Thread.sleep(800)
+            foto("tidsvaelger")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            Thread.sleep(500)
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("skole") {
+            fane("SKOLE")
+            foto("skole")
+            compose.onAllNodesWithText("Tilføj time").onFirst().performClick()
+            vent("Ny time")
+            foto("skole_ny_time")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("boernehave") {
+            fane("BOERNEHAVE")
+            foto("boernehave")
+        }
+
+        trin("pligter") {
+            fane("PLIGTER")
+            foto("pligter")
+            compose.onAllNodesWithText("Ny pligt").onFirst().performClick()
+            Thread.sleep(600)
+            if (harTag("pin_OK")) tastPin()
+            vent("Stjerner for pligten")
+            foto("pligter_ny")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("madplan") {
+            fane("MADPLAN")
+            foto("madplan")
+        }
+
+        trin("opskrifter") {
+            fane("OPSKRIFTER")
+            foto("opskrifter")
+            compose.onNodeWithText("Lasagne").performClick()
+            foto("opskrift_lasagne")
+        }
+
+        trin("indkoeb") {
+            fane("INDKOEB")
+            foto("indkoeb_tom")
+            compose.onNodeWithTag("indkoeb_input").performTextInput("to liter mælk, æg og et rugbrød")
+            compose.onNodeWithTag("indkoeb_tilfoej").performClick()
+            Thread.sleep(800)
+            runCatching { compose.onNodeWithText("Bananer").performClick() }
+            runCatching { compose.onNodeWithText("Toiletpapir").performClick() }
+            Thread.sleep(800)
+            foto("indkoeb")
+        }
+
+        trin("noter") {
+            fane("NOTER")
+            foto("noter")
+            compose.onNodeWithText("Ny note").performClick()
+            Thread.sleep(600)
+            foto("noter_ny")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("forside_igen") {
+            fane("HJEM")
+            foto("forside_efter")
+        }
+
+        trin("natdaempning") {
+            runBlocking { app.container.settings.saetNatTider(0, 24 * 60 - 1) }
+            // Natskærmen kommer først, når ingen har rørt tavlen i 2 minutter.
+            Thread.sleep(135_000)
+            foto("nat")
+            runBlocking { app.container.settings.saetNatTider(22 * 60, 6 * 60) }
+        }
+
+        File(mappe, "rapport.txt").writeText(rapport.toString())
+    }
+}

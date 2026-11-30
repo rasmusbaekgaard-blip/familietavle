@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -121,7 +122,7 @@ fun IndkoebSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { tilfoejTekst(input); input = "" }),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).testTag("indkoeb_input"),
                 )
                 Spacer(Modifier.width(8.dp))
                 FilledIconButton(
@@ -130,7 +131,7 @@ fun IndkoebSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                     colors = if (tale.lytter) IconButtonDefaults.filledIconButtonColors(containerColor = Tavle.roed) else IconButtonDefaults.filledIconButtonColors(),
                 ) { Icon(Icons.Filled.Mic, contentDescription = "Indtal varer") }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { tilfoejTekst(input); input = "" }, enabled = input.isNotBlank(), modifier = Modifier.height(56.dp)) { Text("Tilføj") }
+                Button(onClick = { tilfoejTekst(input); input = "" }, enabled = input.isNotBlank(), modifier = Modifier.height(56.dp).testTag("indkoeb_tilfoej")) { Text("Tilføj") }
             }
             if (tale.lytter || tale.delvis.isNotBlank()) {
                 Text("🎙️ " + tale.delvis.ifBlank { "Jeg lytter … sig fx \"mælk, æg og to pakker smør\"" }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyLarge)
