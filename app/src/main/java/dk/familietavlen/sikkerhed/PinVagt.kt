@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Lock
@@ -175,7 +177,7 @@ fun PinTastatur(
     }
 
     val aktiv = spaerretSek == 0L
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.verticalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         // Venstre: titel, prikker og besked
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
