@@ -48,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.data.Rolle
+import dk.familietavlen.ui.komponenter.FarveVaelger
 import dk.familietavlen.ui.komponenter.ProfilAvatar
 import dk.familietavlen.ui.tema.Tavle
 import dk.familietavlen.ui.tema.somFarve
@@ -151,12 +152,12 @@ fun ProfilDialog(
                     )
                     Spacer(Modifier.height(16.dp))
                     Text("Rolle", style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(Rolle.VOKSEN, Rolle.SKOLEBARN, Rolle.BOERNEHAVEBARN).forEach { r ->
                             FilterChip(
                                 selected = rolle == r,
                                 onClick = { rolle = r },
-                                label = { Text(Rolle.navn(r)) },
+                                label = { Text(Rolle.navn(r), maxLines = 1, softWrap = false) },
                                 modifier = Modifier.testTag("rolle_$r"),
                             )
                         }
@@ -174,20 +175,7 @@ fun ProfilDialog(
                     Spacer(Modifier.height(16.dp))
                     Text("Farve", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Tavle.personFarver.forEach { f ->
-                            Box(
-                                Modifier
-                                    .size(44.dp)
-                                    .background(f.somFarve(), CircleShape)
-                                    .then(
-                                        if (f == farve) Modifier.border(4.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                        else Modifier
-                                    )
-                                    .clickable { farve = f }
-                            )
-                        }
-                    }
+                    FarveVaelger(Tavle.personFarver, farve, { farve = it })
                 }
 
                 Spacer(Modifier.width(28.dp))

@@ -26,6 +26,8 @@ data class KalenderValg(
     val vis: Boolean,
     val skriv: Boolean,
     val kanSkrive: Boolean,
+    /** Den person i familien, kalenderen tilhører (bruges til farve og billede). */
+    val profilId: Long? = null,
 )
 
 data class Indstillinger(
@@ -172,6 +174,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                     vis = o.optBoolean("vis", true),
                     skriv = o.optBoolean("skriv", false),
                     kanSkrive = o.optBoolean("kanSkrive", true),
+                    profilId = o.optLong("profil", -1L).takeIf { it > 0 },
                 )
             }
         } catch (e: Exception) {
@@ -186,6 +189,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
                 JSONObject()
                     .put("id", k.id).put("navn", k.navn).put("farve", k.farve)
                     .put("vis", k.vis).put("skriv", k.skriv).put("kanSkrive", k.kanSkrive)
+                    .put("profil", k.profilId ?: -1L)
             )
         }
         return a.toString()

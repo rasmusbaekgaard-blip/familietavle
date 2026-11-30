@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.familietavlen.AppContainer
 import dk.familietavlen.data.Indstillinger
+import dk.familietavlen.data.Rolle
 import dk.familietavlen.google.GmailApi
 import dk.familietavlen.sikkerhed.NyPinDialog
 import dk.familietavlen.sikkerhed.PinVagt
@@ -278,8 +279,13 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
             profiler = profiler,
             aktivId = aktivProfil?.id,
             paaVaelg = { p ->
-                scope.launch { container.settings.saetAktivProfil(p.id) }
                 visProfilvalg = false
+                if (p.role == Rolle.VOKSEN && p.id != aktivProfil?.id) {
+                    // Voksenprofiler er beskyttet af voksen-PIN.
+                    vagt.kraev("Skift til ${p.name}") { scope.launch { container.settings.saetAktivProfil(p.id) } }
+                } else {
+                    scope.launch { container.settings.saetAktivProfil(p.id) }
+                }
             },
             paaLuk = { visProfilvalg = false },
         )

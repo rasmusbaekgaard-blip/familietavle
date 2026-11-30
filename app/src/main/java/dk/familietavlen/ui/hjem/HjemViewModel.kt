@@ -80,12 +80,18 @@ class HjemViewModel(private val c: AppContainer) : ViewModel() {
 
     val skole: StateFlow<List<SkoleBarnIDag>> = dato.flatMapLatest { d ->
         val ugedag = d.dayOfWeek.value
-        combine(profiler, db.schoolDao().observeLessonsForWeekday(ugedag), db.schoolDao().observeDayNotes(ugedag)) { p, timer, noter ->
+        combine(
+            profiler,
+            db.schoolDao().observeLessonsForWeekday(ugedag),
+            db.schoolDao().observeDayNotes(ugedag),
+            db.schoolDao().observeOverridesForDate(d.toString()),
+        ) { p, timer, noter, aendringer ->
             p.filter { it.role == dk.familietavlen.data.Rolle.SKOLEBARN }.map { barn ->
+                val aendring = aendringer.firstOrNull { it.childId == barn.id }
                 SkoleBarnIDag(
                     barn = barn,
-                    timer = timer.filter { it.childId == barn.id },
-                    husk = noter.firstOrNull { it.childId == barn.id }?.text?.takeIf { it.isNotBlank() },
+                    timer = dk.familietavlen.data.Skema.timerForDag(barn.id, ugedag, timer, aendring),
+                    husk = dk.familietavlen.data.Skema.huskForDag(barn.id, ugedag, noter, aendring),
                 )
             }
         }

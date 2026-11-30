@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -51,129 +54,150 @@ import dk.familietavlen.ui.komponenter.UGEDAGE
 import dk.familietavlen.ui.komponenter.storForbogstav
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import java.time.temporal.WeekFields
 
+/** Den aktuelle uge med datoer. Grundskemaet vises, og hver dag kan ændres for sig. */
 @Composable
 fun BoernehaveSkaerm(container: AppContainer) {
     val profiler by container.db.profileDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val boern = profiler.filter { it.role == Rolle.BOERNEHAVEBARN }
     var valgtId by rememberSaveable { mutableStateOf<Long?>(null) }
     val barn = boern.firstOrNull { it.id == valgtId } ?: boern.firstOrNull()
+    val idag = remember { LocalDate.now() }
+    var mandag by remember {
+        mutableStateOf((if (idag.dayOfWeek.value >= 6) idag.plusWeeks(1) else idag).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
+    }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Børnehave", style = MaterialTheme.typography.displaySmall)
             Spacer(Modifier.width(28.dp))
-            ProfilChips(boern, barn?.id, { valgtId = it.id })
+            ProfilChips(boern, barn?.id, { valgtId = it.id }, Modifier.weight(1f))
+            IconButton(onClick = { mandag = mandag.minusWeeks(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Forrige uge") }
+            Text("Uge ${mandag.get(WeekFields.ISO.weekOfWeekBasedYear())}", style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = { mandag = mandag.plusWeeks(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Næste uge") }
         }
-        Spacer(Modifier.height(16.dp))
+        Text(
+            "Ugen bygger på grundskemaet (Indstillinger → Grundskema). Tryk på en dag for at ændre netop den dag.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
         if (barn == null) {
             TomTekst("Tilføj et børnehavebarn under Indstillinger → Familien.")
         } else {
-            BoernehaveIndhold(container, barn)
+            BoernehaveUge(container, barn, mandag)
         }
     }
 }
 
 @Composable
-private fun BoernehaveIndhold(container: AppContainer, barn: ProfileEntity) {
+private fun BoernehaveUge(container: AppContainer, barn: ProfileEntity, mandag: LocalDate) {
     val dao = container.db.kindergartenDao()
-    val idag = remember { LocalDate.now() }
+    val fredag = mandag.plusDays(4)
     val fast by remember(barn.id) { dao.observeWeeklyForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val noter by remember(barn.id) { dao.observeDateNotesForChild(barn.id, idag.toString()) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val noter by remember(barn.id, mandag) { dao.observeDateNotesBetween(barn.id, mandag.toString(), fredag.toString()) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    val vagt = LocalPinVagt.current
-    var nyNote by remember { mutableStateOf(false) }
+    val idag = LocalDate.now()
+    var redigerDato by remember { mutableStateOf<LocalDate?>(null) }
 
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-        // Fast ugeskema
-        Column(Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-            Text("Fast ugeskema", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            Text(
-                "Teksten gemmes automatisk og vises på forsiden den pågældende dag.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            for (dag in 1..5) {
-                val gemt = fast.firstOrNull { it.weekday == dag }?.text.orEmpty()
-                UgedagFelt(
-                    dag = dag,
-                    gemt = gemt,
-                    erIdag = dag == idag.dayOfWeek.value,
-                    paaGem = { tekst -> scope.launch { dao.upsertWeekly(KindergartenWeeklyEntity(barn.id, dag, tekst)) } },
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-
-        // Enkeltnoter til datoer
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Særlige dage", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { nyNote = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Tilføj")
-                }
-            }
-            Text(
-                "En note til en bestemt dato erstatter den faste tekst den dag.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (noter.isEmpty()) TomTekst("Ingen særlige dage")
-                noter.forEach { n ->
-                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    LocalDate.parse(n.date).format(LANG_DATO).storForbogstav(),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Text(n.text, style = MaterialTheme.typography.bodyLarge)
-                            }
-                            IconButton(onClick = {
-                                vagt.kraev("Slet note") { scope.launch { dao.deleteDateNote(n) } }
-                            }) { Icon(Icons.Filled.Delete, contentDescription = "Slet") }
-                        }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (i in 0..4) {
+            val dato = mandag.plusDays(i.toLong())
+            val note = noter.firstOrNull { it.date == dato.toString() }
+            val tekst = note?.text ?: fast.firstOrNull { it.weekday == i + 1 }?.text.orEmpty()
+            val erIdag = dato == idag
+            Surface(
+                onClick = { redigerDato = dato },
+                shape = MaterialTheme.shapes.large,
+                color = if (erIdag) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "${UGEDAGE[i]} ${dato.dayOfMonth}/${dato.monthValue}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = if (erIdag) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (note != null) {
+                        Text("Ændret denne dag", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    if (tekst.isBlank()) TomTekst("Intet særligt") else Text(tekst, style = MaterialTheme.typography.bodyLarge)
+                    Spacer(Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Ret dagen", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
         }
     }
 
-    if (nyNote) {
-        var dato by remember { mutableStateOf(idag.plusDays(1)) }
-        var tekst by remember { mutableStateOf("") }
+    redigerDato?.let { dato ->
+        val note = noter.firstOrNull { it.date == dato.toString() }
+        var tekst by remember(dato) { mutableStateOf(note?.text ?: fast.firstOrNull { it.weekday == dato.dayOfWeek.value }?.text.orEmpty()) }
         AlertDialog(
-            onDismissRequest = { nyNote = false },
-            title = { Text("Særlig dag") },
+            onDismissRequest = { redigerDato = null },
+            title = { Text("${barn.name} – ${UGEDAGE[dato.dayOfWeek.value - 1].lowercase()} ${dato.dayOfMonth}/${dato.monthValue}") },
             text = {
                 Column {
-                    DatoKnap(dato, { dato = it })
-                    Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = tekst,
                         onValueChange = { tekst = it.take(100) },
-                        placeholder = { Text("Fx Fotograf – pænt tøj") },
+                        placeholder = { Text("Fx Tur – madpakke og regntøj") },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Gælder kun denne dag. Grundskemaet ændres ikke.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (note != null) {
+                        TextButton(onClick = {
+                            scope.launch { dao.deleteDateNoteFor(barn.id, dato.toString()) }
+                            redigerDato = null
+                        }) { Text("Nulstil til grundskema") }
+                    }
                 }
             },
             confirmButton = {
-                Button(enabled = tekst.isNotBlank(), onClick = {
-                    scope.launch {
-                        dao.upsertDateNote(KindergartenDateNoteEntity(childId = barn.id, date = dato.toString(), text = tekst.trim()))
-                    }
-                    nyNote = false
-                }) { Text("Gem") }
+                Button(onClick = {
+                    scope.launch { dao.upsertDateNote(KindergartenDateNoteEntity(childId = barn.id, date = dato.toString(), text = tekst.trim())) }
+                    redigerDato = null
+                }) { Text("Gem for denne dag") }
             },
-            dismissButton = { TextButton(onClick = { nyNote = false }) { Text("Annuller") } },
+            dismissButton = { TextButton(onClick = { redigerDato = null }) { Text("Annuller") } },
         )
+    }
+}
+
+/** Redigering af børnehavens grundskema. Bruges fra Indstillinger → Grundskema. */
+@Composable
+fun GrundskemaBoernehave(container: AppContainer, barn: ProfileEntity) {
+    val dao = container.db.kindergartenDao()
+    val fast by remember(barn.id) { dao.observeWeeklyForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+    val idag = LocalDate.now().dayOfWeek.value
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Text(
+            "Teksten gentages hver uge og gemmes automatisk.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        for (dag in 1..5) {
+            val gemt = fast.firstOrNull { it.weekday == dag }?.text.orEmpty()
+            UgedagFelt(
+                dag = dag,
+                gemt = gemt,
+                erIdag = dag == idag,
+                paaGem = { tekst -> scope.launch { dao.upsertWeekly(KindergartenWeeklyEntity(barn.id, dag, tekst)) } },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
     }
 }
 

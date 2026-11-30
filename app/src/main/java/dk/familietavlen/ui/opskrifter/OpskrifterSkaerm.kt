@@ -155,7 +155,7 @@ private fun OpskriftDetalje(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AntalVaelger(personer, 1, 10, { personer = it }, "personer")
             Spacer(Modifier.width(12.dp))
-            Button(onClick = { vaelgDato = true }) { Text("Sæt på madplan") }
+            Button(onClick = { vagt.kraev("Kun voksne kan ændre madplanen") { vaelgDato = true } }) { Text("Sæt på madplan") }
             OutlinedButton(onClick = {
                 scope.launch {
                     ingredienser.forEach { ing ->

@@ -677,5 +677,602 @@ object Opskrifter {
             Server direkte fra panden med rugbrød.
             """
         ),
+        o(
+            "Kartoffel-porresuppe", 40,
+            """
+            1|kg|kartofler|G
+            3|stk|porrer|G
+            1|stk|løg|G
+            1,2|l|vand|S
+            2|stk|bouillonterninger|O
+            1|dl|madlavningsfløde|M
+            150|g|bacon i tern|K
+            1|stk|flutes|B
+            1|spsk|olie|S
+            """,
+            """
+            Skræl kartoflerne og skær dem i tern. Rens porrerne og skær dem i skiver.
+            Svits løg og porrer i olie, tilsæt kartofler, vand og bouillon.
+            Kog suppen i 20 minutter, til kartoflerne er møre, og blend den eventuelt.
+            Rør fløden i, og smag til med salt og peber.
+            Steg baconen sprød, og drys den over suppen. Server med lun flute.
+            """
+        ),
+        o(
+            "Tomatsuppe med kødboller", 45,
+            """
+            2|dåse|hakkede tomater|O
+            1|stk|løg|G
+            2|fed|hvidløg|G
+            1|stk|bouillonterning|O
+            8|dl|vand|S
+            1|dl|madlavningsfløde|M
+            400|g|hakket svinekød|K
+            1|stk|æg|M
+            2|spsk|rasp|O
+            150|g|makaroni|O
+            """,
+            """
+            Svits hakket løg og hvidløg, tilsæt tomater, vand og bouillon, og kog i 15 minutter. Blend suppen glat.
+            Rør kød, æg, rasp, salt og peber sammen, og form små kødboller.
+            Kog kødbollerne og makaronien i suppen i ca. 10 minutter.
+            Tilsæt fløden og smag til.
+            """
+        ),
+        o(
+            "Hamburgerryg med flødekartofler", 60,
+            """
+            800|g|hamburgerryg|K
+            1,2|kg|kartofler|G
+            3|dl|piskefløde|M
+            2|dl|mælk|M
+            2|fed|hvidløg|G
+            100|g|revet ost|M
+            1|stk|broccoli|G
+            1|tsk|salt|S
+            """,
+            """
+            Skær kartoflerne i tynde skiver og læg dem i et ovnfast fad.
+            Varm fløde, mælk, presset hvidløg og salt, og hæld det over kartoflerne. Drys ost over.
+            Bag flødekartoflerne ved 200 °C i ca. 45 minutter.
+            Læg hamburgerryggen i ovnen de sidste 25 minutter.
+            Kog broccolien, skær ryggen i skiver og server.
+            """
+        ),
+        o(
+            "Skipperlabskovs", 60,
+            """
+            600|g|oksekød i tern|K
+            1,2|kg|kartofler|G
+            2|stk|løg|G
+            2|stk|laurbærblade|O
+            1|stk|bouillonterning|O
+            30|g|smør|M
+            1|bundt|purløg|G
+            1|glas|rødbeder|O
+            1|stk|rugbrød|B
+            """,
+            """
+            Brun kødet i smør i en gryde, og tilsæt løg i skiver.
+            Tilsæt vand, så det dækker, samt bouillon og laurbærblade, og lad det simre i 30 minutter.
+            Tilsæt kartofler i tern, og kog videre i 20 minutter, til kartoflerne begynder at falde ud.
+            Rør godt, så labskovsen bliver tyk, og smag til med salt og peber.
+            Server med smørklat, purløg, rødbeder og rugbrød.
+            """
+        ),
+        o(
+            "Svensk pølseret", 35,
+            """
+            600|g|wienerpølser|K
+            1|stk|løg|G
+            2,5|dl|madlavningsfløde|M
+            1|dåse|hakkede tomater|O
+            2|spsk|tomatpuré|O
+            1|tsk|paprika|O
+            300|g|ris|O
+            1|spsk|olie|S
+            """,
+            """
+            Skær pølserne i skiver og hak løget.
+            Steg løg og pølser i olie et par minutter.
+            Tilsæt tomater, tomatpuré, paprika og fløde, og lad retten simre i 10 minutter.
+            Kog risene og server.
+            """
+        ),
+        o(
+            "Hjemmelavede hotdogs", 25,
+            """
+            8|stk|hotdogpølser|K
+            8|stk|hotdogbrød|B
+            1|stk|ketchup|O
+            1|stk|sennep|O
+            1|stk|remoulade|O
+            1|pose|ristede løg|O
+            1|glas|syltede agurker|O
+            1|stk|rødløg|G
+            """,
+            """
+            Varm pølserne i vand, der lige akkurat ikke koger, i 5 minutter.
+            Lun brødene i ovnen.
+            Hak rødløget fint.
+            Sæt det hele på bordet, så alle kan bygge deres egen hotdog.
+            """
+        ),
+        o(
+            "Kyllingenuggets med kartoffelbåde", 45,
+            """
+            500|g|kyllingebryst|K
+            1|stk|æg|M
+            1|dl|hvedemel|O
+            2|dl|rasp|O
+            1|kg|kartofler|G
+            3|spsk|olie|S
+            1|stk|agurk|G
+            1|dl|creme fraiche|M
+            1|tsk|paprika|O
+            1|tsk|salt|S
+            """,
+            """
+            Skær kartoflerne i både, vend dem i olie, salt og paprika, og bag dem ved 220 °C i 35 minutter.
+            Skær kyllingen i mundrette stykker.
+            Vend stykkerne i mel, derefter i sammenpisket æg og til sidst i rasp.
+            Læg dem på en bageplade, og bag dem i 15 minutter sammen med kartoflerne.
+            Server med agurkestave og en dip af creme fraiche.
+            """
+        ),
+        o(
+            "Torsk i fad med grøntsager", 40,
+            """
+            600|g|torskefilet|K
+            2|stk|porrer|G
+            2|stk|gulerødder|G
+            1|stk|squash|G
+            2|dl|madlavningsfløde|M
+            1|stk|citron|G
+            1|kg|kartofler|G
+            1|tsk|salt|S
+            """,
+            """
+            Kog kartoflerne.
+            Snit porrer, gulerødder og squash, og læg grøntsagerne i et ovnfast fad.
+            Læg torsken ovenpå, krydr med salt, peber og revet citronskal, og hæld fløden over.
+            Bag i ovnen ved 200 °C i 20 minutter.
+            Server med kartofler og citronbåde.
+            """
+        ),
+        o(
+            "Pasta med kylling og pesto", 25,
+            """
+            400|g|pasta|O
+            500|g|kyllingebryst|K
+            1|glas|grøn pesto|O
+            250|g|cherrytomater|G
+            1|pose|babyspinat|G
+            50|g|revet parmesan|M
+            1|spsk|olie|S
+            """,
+            """
+            Kog pastaen.
+            Skær kyllingen i strimler, og steg den gennem i olie.
+            Halver tomaterne.
+            Vend pasta, kylling, pesto, tomater og spinat sammen.
+            Drys parmesan over og server.
+            """
+        ),
+        o(
+            "Pasta med laks og spinat", 25,
+            """
+            400|g|pasta|O
+            400|g|laksefilet|K
+            2,5|dl|madlavningsfløde|M
+            1|pose|babyspinat|G
+            1|stk|citron|G
+            2|fed|hvidløg|G
+            1|spsk|olie|S
+            """,
+            """
+            Kog pastaen.
+            Skær laksen i tern, og steg den forsigtigt i olie med hvidløg.
+            Hæld fløden på, og tilsæt revet citronskal og lidt citronsaft.
+            Vend spinaten i, til den falder sammen, og smag til.
+            Vend sovsen med pastaen.
+            """
+        ),
+        o(
+            "Makaroni med ost", 30,
+            """
+            400|g|makaroni|O
+            40|g|smør|M
+            3|spsk|hvedemel|O
+            6|dl|mælk|M
+            200|g|revet cheddar|M
+            1|stk|broccoli|G
+            150|g|skinke i tern|K
+            """,
+            """
+            Kog makaronien.
+            Smelt smørret, rør mel i, og spæd op med mælk. Kog sovsen i 5 minutter.
+            Rør osten i, til den er smeltet.
+            Vend makaroni, skinke og kogt broccoli i sovsen, hæld det i et fad, og gratinér ved 220 °C i 10 minutter.
+            """
+        ),
+        o(
+            "Shepherd's pie", 70,
+            """
+            500|g|hakket oksekød|K
+            1|stk|løg|G
+            2|stk|gulerødder|G
+            150|g|ærter|F
+            2|spsk|tomatpuré|O
+            1|stk|bouillonterning|O
+            1,2|kg|kartofler (melede)|G
+            2|dl|mælk|M
+            40|g|smør|M
+            100|g|revet ost|M
+            """,
+            """
+            Kog kartoflerne og mos dem med mælk og smør.
+            Brun kødet med hakket løg og revne gulerødder.
+            Tilsæt tomatpuré, bouillon og 2 dl vand, og lad det simre i 10 minutter. Vend ærterne i.
+            Kom kødet i et fad, fordel kartoffelmosen ovenpå, og drys ost over.
+            Bag ved 200 °C i 25 minutter, til toppen er gylden.
+            """
+        ),
+        o(
+            "Tærte med porrer og bacon", 70,
+            """
+            1|pakke|tærtedej|F
+            3|stk|porrer|G
+            200|g|bacon i tern|K
+            4|stk|æg|M
+            2|dl|mælk|M
+            100|g|revet ost|M
+            1|stk|salat|G
+            1|tsk|salt|S
+            """,
+            """
+            Rul tærtedejen ud i en tærteform, og forbag den ved 200 °C i 10 minutter.
+            Steg bacon og porrer i skiver.
+            Pisk æg, mælk, ost, salt og peber sammen.
+            Fordel bacon og porrer i tærtebunden, og hæld æggemassen over.
+            Bag ved 180 °C i 35 minutter. Server med salat.
+            """
+        ),
+        o(
+            "Pizzasnegle med salat", 60,
+            """
+            25|g|gær|M
+            2,5|dl|lunkent vand|S
+            450|g|hvedemel|O
+            1|tsk|salt|S
+            2|spsk|olie|S
+            4|spsk|tomatpuré|O
+            150|g|skinke|K
+            200|g|revet ost|M
+            1|stk|salat|G
+            1|stk|agurk|G
+            """,
+            """
+            Opløs gæren i vandet, tilsæt olie, salt og mel, og ælt en smidig dej. Lad den hæve i 30 minutter.
+            Rul dejen ud til en stor firkant.
+            Smør tomatpuré på, og fordel skinke og ost.
+            Rul dejen sammen, skær den i skiver, og læg sneglene på en bageplade.
+            Bag ved 220 °C i 12-15 minutter. Server med salat og agurk.
+            """
+        ),
+        o(
+            "Kylling i rød karry", 35,
+            """
+            600|g|kyllingebryst|K
+            2|spsk|rød karrypasta|O
+            4|dl|kokosmælk|O
+            1|stk|rød peberfrugt|G
+            150|g|bønner|G
+            1|stk|lime|G
+            300|g|jasminris|O
+            1|bundt|koriander|G
+            1|spsk|olie|S
+            """,
+            """
+            Kog risene.
+            Svits karrypastaen i olie, og tilsæt kyllingen i strimler.
+            Hæld kokosmælken på, og lad det simre i 10 minutter.
+            Tilsæt peberfrugt og bønner, og kog i 5 minutter.
+            Smag til med limesaft, og drys koriander over.
+            """
+        ),
+        o(
+            "Nachos i fad", 30,
+            """
+            400|g|hakket oksekød|K
+            1|pose|taco-krydderi|O
+            1|pose|tortillachips|O
+            1|dåse|kidneybønner|O
+            1|dåse|majs|O
+            200|g|revet ost|M
+            2|dl|creme fraiche|M
+            1|stk|avocado|G
+            2|stk|tomater|G
+            1|glas|salsa|O
+            """,
+            """
+            Brun kødet, og tilsæt taco-krydderi, bønner og lidt vand.
+            Fordel chips i et stort fad, og læg kød, majs og ost ovenpå.
+            Bag ved 200 °C i 8-10 minutter, til osten er smeltet.
+            Top med tomat, avocado, creme fraiche og salsa.
+            """
+        ),
+        o(
+            "Grøntsagslasagne", 80,
+            """
+            1|stk|squash|G
+            1|stk|aubergine|G
+            1|stk|rød peberfrugt|G
+            1|stk|løg|G
+            2|dåse|hakkede tomater|O
+            12|stk|lasagneplader|O
+            50|g|smør|M
+            4|spsk|hvedemel|O
+            7|dl|mælk|M
+            150|g|revet mozzarella|M
+            """,
+            """
+            Skær grøntsagerne i tern, og steg dem på en pande. Tilsæt tomaterne, og lad sovsen simre i 15 minutter.
+            Lav en hvid sovs af smør, mel og mælk.
+            Læg skiftevis grøntsagssovs, plader og hvid sovs i et fad.
+            Drys ost over, og bag ved 200 °C i 40 minutter.
+            """
+        ),
+        o(
+            "Gulerodssuppe med ingefær", 35,
+            """
+            1|kg|gulerødder|G
+            1|stk|løg|G
+            1|stk|frisk ingefær (lille)|G
+            2|stk|bouillonterninger|O
+            1|l|vand|S
+            2,5|dl|kokosmælk|O
+            1|stk|flutes|B
+            1|spsk|olie|S
+            """,
+            """
+            Svits løg og revet ingefær i olie.
+            Tilsæt gulerødder i skiver, vand og bouillon, og kog i 20 minutter.
+            Blend suppen glat, og rør kokosmælken i.
+            Smag til med salt og peber, og server med brød.
+            """
+        ),
+        o(
+            "Risengrød", 60,
+            """
+            3|dl|grødris|O
+            1,5|l|sødmælk|M
+            1|dl|vand|S
+            0,5|tsk|salt|S
+            50|g|smør|M
+            2|spsk|kanelsukker|O
+            """,
+            """
+            Kog vandet op, tilsæt risene, og kog i 2 minutter.
+            Tilsæt mælken, og bring det i kog under omrøring.
+            Lad grøden simre under låg ved svag varme i 45 minutter. Rør jævnligt, så den ikke brænder på.
+            Smag til med salt, og server med en smørklat og kanelsukker.
+            """
+        ),
+        o(
+            "Æbleflæsk", 40,
+            """
+            800|g|skiveskåret flæsk|K
+            1|kg|æbler (syrlige)|G
+            2|stk|løg|G
+            2|spsk|sukker|O
+            1|stk|rugbrød|B
+            """,
+            """
+            Steg flæsket sprødt på en pande eller i ovnen, og hæld det meste af fedtet fra.
+            Skær æbler og løg i både, og steg dem bløde i lidt af flæskefedtet.
+            Drys sukker over æblerne, og lad dem karamellisere let.
+            Server flæsk og æbler med rugbrød.
+            """
+        ),
+        o(
+            "Skinke i fad", 50,
+            """
+            500|g|skinke i tern|K
+            1|stk|løg|G
+            250|g|champignon|G
+            2,5|dl|madlavningsfløde|M
+            2|spsk|tomatpuré|O
+            1|tsk|paprika|O
+            100|g|revet ost|M
+            300|g|ris|O
+            """,
+            """
+            Kog risene.
+            Steg løg og champignon, og tilsæt skinken.
+            Rør fløde, tomatpuré og paprika i, og hæld det i et ovnfast fad.
+            Drys ost over, og bag ved 200 °C i 20 minutter. Server med ris.
+            """
+        ),
+        o(
+            "Wienerschnitzel", 40,
+            """
+            4|stk|kalveschnitzler|K
+            1|stk|æg|M
+            1|dl|rasp|O
+            60|g|smør|M
+            1|kg|kartofler|G
+            300|g|ærter|F
+            1|stk|citron|G
+            1|glas|kapers|O
+            1|tsk|salt|S
+            """,
+            """
+            Kog kartoflerne og ærterne.
+            Bank schnitzlerne tynde, krydr dem, og vend dem i sammenpisket æg og rasp.
+            Steg dem i smør 2-3 minutter på hver side.
+            Server med kartofler, ærter, brunet smør, citron og kapers.
+            """
+        ),
+        o(
+            "Pitabrød med kylling og tzatziki", 30,
+            """
+            500|g|kyllingebryst|K
+            8|stk|pitabrød|B
+            2|dl|græsk yoghurt|M
+            1|stk|agurk|G
+            2|fed|hvidløg|G
+            1|stk|hjertesalat|G
+            3|stk|tomater|G
+            1|tsk|spidskommen|O
+            1|spsk|olie|S
+            """,
+            """
+            Skær kyllingen i strimler, krydr med spidskommen og salt, og steg den i olie.
+            Riv halvdelen af agurken, pres vandet fra, og rør den med yoghurt og hvidløg til tzatziki.
+            Snit salat, tomat og resten af agurken.
+            Lun pitabrødene, og fyld dem med kylling, grønt og tzatziki.
+            """
+        ),
+        o(
+            "Kødboller i tomatsauce med spaghetti", 45,
+            """
+            500|g|hakket oksekød|K
+            1|stk|æg|M
+            3|spsk|rasp|O
+            50|g|revet parmesan|M
+            2|dåse|hakkede tomater|O
+            1|stk|løg|G
+            2|fed|hvidløg|G
+            400|g|spaghetti|O
+            1|spsk|olie|S
+            """,
+            """
+            Rør kød, æg, rasp, halvdelen af parmesanen, salt og peber sammen, og form kødboller.
+            Brun kødbollerne i olie, og tag dem af panden.
+            Svits løg og hvidløg, tilsæt tomaterne, og læg kødbollerne tilbage. Lad det simre i 15 minutter.
+            Kog spaghettien, og server med resten af parmesanen.
+            """
+        ),
+        o(
+            "Fiskeboller i hvid sovs", 30,
+            """
+            2|dåse|fiskeboller|O
+            40|g|smør|M
+            3|spsk|hvedemel|O
+            1|stk|asparges (dåse)|O
+            2|dl|mælk|M
+            1|kg|kartofler|G
+            1|bundt|persille|G
+            """,
+            """
+            Kog kartoflerne.
+            Hæld lagen fra fiskebollerne og aspargesene fra, og gem den.
+            Smelt smørret, rør mel i, og spæd op med lage og mælk. Kog sovsen i 5 minutter.
+            Tilsæt fiskeboller og asparges, og varm dem igennem. Drys persille over.
+            """
+        ),
+        o(
+            "Kyllingelår med ovnkartofler", 60,
+            """
+            8|stk|kyllingeunderlår|K
+            1|kg|kartofler|G
+            2|stk|rødløg|G
+            3|spsk|olie|S
+            1|tsk|paprika|O
+            1|tsk|timian|O
+            1|stk|agurk|G
+            2|dl|creme fraiche|M
+            1|tsk|salt|S
+            """,
+            """
+            Skær kartofler og løg i både, og vend dem med olie, salt og timian.
+            Gnid kyllingen med olie, paprika og salt.
+            Læg det hele på en bageplade, og bag ved 210 °C i 45 minutter.
+            Server med agurkesalat og creme fraiche.
+            """
+        ),
+        o(
+            "Vegetarisk chili sin carne", 45,
+            """
+            1|stk|løg|G
+            2|fed|hvidløg|G
+            1|stk|rød peberfrugt|G
+            2|stk|gulerødder|G
+            2|dåse|hakkede tomater|O
+            1|dåse|kidneybønner|O
+            1|dåse|sorte bønner|O
+            1|tsk|spidskommen|O
+            300|g|ris|O
+            2|dl|creme fraiche|M
+            1|spsk|olie|S
+            """,
+            """
+            Hak løg og hvidløg, og skær peberfrugt og gulerødder i tern.
+            Svits grøntsagerne i olie med spidskommen.
+            Tilsæt tomater og de skyllede bønner, og lad det simre i 25 minutter.
+            Kog risene, og server med creme fraiche.
+            """
+        ),
+        o(
+            "Tortillalasagne", 50,
+            """
+            500|g|hakket oksekød|K
+            1|pose|taco-krydderi|O
+            1|dåse|hakkede tomater|O
+            1|dåse|majs|O
+            8|stk|tortillas|B
+            2|dl|creme fraiche|M
+            200|g|revet ost|M
+            1|stk|salat|G
+            """,
+            """
+            Brun kødet, og tilsæt taco-krydderi, tomater og majs. Lad det simre i 10 minutter.
+            Læg skiftevis tortillas, kødsovs, creme fraiche og ost i et ovnfast fad.
+            Slut med ost.
+            Bag ved 200 °C i 20 minutter. Server med salat.
+            """
+        ),
+        o(
+            "Kalvefrikassé", 100,
+            """
+            800|g|kalvekød i tern|K
+            3|stk|gulerødder|G
+            1|stk|porre|G
+            1|stk|knoldselleri (lille)|G
+            1|stk|bouillonterning|O
+            40|g|smør|M
+            3|spsk|hvedemel|O
+            1|dl|madlavningsfløde|M
+            1|kg|kartofler|G
+            1|bundt|persille|G
+            """,
+            """
+            Kog kødet i vand med bouillon i ca. 1 time, til det er mørt. Gem suppen.
+            Tilsæt grøntsagerne i tern de sidste 15 minutter.
+            Kog kartoflerne.
+            Lav en sovs af smør, mel og 6 dl af suppen, og tilsæt fløde.
+            Kom kød og grøntsager i sovsen, og drys persille over.
+            """
+        ),
+        o(
+            "Stegt ris med æg og grøntsager", 25,
+            """
+            300|g|ris (kogt dagen før)|O
+            4|stk|æg|M
+            300|g|frosne grøntsager (wokblanding)|F
+            200|g|skinke i tern|K
+            4|spsk|soyasauce|O
+            3|stk|forårsløg|G
+            2|spsk|olie|S
+            """,
+            """
+            Brug kolde ris, gerne kogt dagen før.
+            Steg grøntsager og skinke i olie på en varm pande eller wok.
+            Skub det til siden, og rør æggene sammen på panden.
+            Tilsæt risene og soyasaucen, og steg det hele, til det er varmt.
+            Drys forårsløg over og server.
+            """
+        ),
     )
 }

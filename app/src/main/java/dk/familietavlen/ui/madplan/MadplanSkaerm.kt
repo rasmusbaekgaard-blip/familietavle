@@ -52,6 +52,7 @@ import dk.familietavlen.data.MealPlanEntity
 import dk.familietavlen.data.MealWithName
 import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.data.RecipeEntity
+import dk.familietavlen.sikkerhed.LocalPinVagt
 import dk.familietavlen.ui.komponenter.AntalVaelger
 import dk.familietavlen.ui.komponenter.UGEDAGE
 import kotlinx.coroutines.launch
@@ -73,6 +74,9 @@ fun MadplanSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
     val opskrifter by container.db.recipeDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
     val idag = LocalDate.now()
+    val vagt = LocalPinVagt.current
+    // Kun voksne må ændre madplanen: alle ændringer kræver voksen-PIN (springes over, hvis den lige er tastet).
+    fun somVoksen(handling: () -> Unit) = vagt.kraev("Kun voksne kan ændre madplanen", handling = handling)
 
     var vaelgerTil by remember { mutableStateOf<LocalDate?>(null) }
     var medBasis by remember { mutableStateOf(false) }
@@ -80,7 +84,10 @@ fun MadplanSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Madplan", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text("Madplan", style = MaterialTheme.typography.displaySmall)
+                Text("Kun voksne kan ændre madplanen (kræver voksen-PIN).", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             IconButton(onClick = { mandag = mandag.minusWeeks(1); besked = null }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Forrige uge") }
             Text("Uge ${mandag.get(WeekFields.ISO.weekOfWeekBasedYear())}", style = MaterialTheme.typography.titleLarge)
             IconButton(onClick = { mandag = mandag.plusWeeks(1); besked = null }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Næste uge") }
@@ -108,13 +115,13 @@ fun MadplanSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                             color = if (navn == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).clickable { vaelgerTil = dato }.padding(vertical = 8.dp),
+                            modifier = Modifier.weight(1f).clickable { somVoksen { vaelgerTil = dato } }.padding(vertical = 8.dp),
                         )
                         if (ret != null) {
                             AntalVaelger(ret.servings, 1, 10, { n ->
-                                scope.launch { dao.upsert(MealPlanEntity(ret.date, ret.recipeId, ret.freeText, n)) }
+                                somVoksen { scope.launch { dao.upsert(MealPlanEntity(ret.date, ret.recipeId, ret.freeText, n)) } }
                             }, "pers.")
-                            IconButton(onClick = { scope.launch { dao.delete(ret.date) } }) {
+                            IconButton(onClick = { somVoksen { scope.launch { dao.delete(ret.date) } } }) {
                                 Icon(Icons.Filled.Close, contentDescription = "Fjern ret")
                             }
                         }

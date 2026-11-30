@@ -58,7 +58,6 @@ import dk.familietavlen.ui.komponenter.TomTekst
 import dk.familietavlen.ui.komponenter.UGEDAGE
 import dk.familietavlen.ui.komponenter.minutterTilTekst
 import dk.familietavlen.ui.tema.somFarve
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -73,30 +72,9 @@ val FAG: List<Pair<String, Long>> = listOf(
 
 val FAG_FARVER: List<Long> = FAG.map { it.second }.distinct()
 
+/** Redigering af grundskemaet (gentages hver uge). Bruges fra Indstillinger → Grundskema. */
 @Composable
-fun SkoleSkaerm(container: AppContainer) {
-    val profiler by container.db.profileDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val boern = profiler.filter { it.role == Rolle.SKOLEBARN }
-    var valgtId by rememberSaveable { mutableStateOf<Long?>(null) }
-    val barn = boern.firstOrNull { it.id == valgtId } ?: boern.firstOrNull()
-
-    Column(Modifier.fillMaxSize().padding(24.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Skoleskema", style = MaterialTheme.typography.displaySmall)
-            Spacer(Modifier.width(28.dp))
-            ProfilChips(boern, barn?.id, { valgtId = it.id })
-        }
-        Spacer(Modifier.height(16.dp))
-        if (barn == null) {
-            TomTekst("Tilføj et skolebarn under Indstillinger → Familien.")
-        } else {
-            SkemaUge(container, barn)
-        }
-    }
-}
-
-@Composable
-private fun SkemaUge(container: AppContainer, barn: ProfileEntity) {
+fun GrundskemaSkole(container: AppContainer, barn: ProfileEntity) {
     val dao = container.db.schoolDao()
     val timer by remember(barn.id) { dao.observeLessonsForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val husk by remember(barn.id) { dao.observeDayNotesForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -241,13 +219,14 @@ private fun SkemaUge(container: AppContainer, barn: ProfileEntity) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TimeDialog(
+fun TimeDialog(
     start: SchoolLessonEntity?,
     dag: Int,
     foreslaaetStart: Int,
     paaLuk: () -> Unit,
     paaGem: (SchoolLessonEntity, Set<Int>) -> Unit,
     paaSlet: (() -> Unit)?,
+    visDage: Boolean = true,
 ) {
     var fag by remember { mutableStateOf(start?.subject ?: "") }
     var fra by remember { mutableStateOf(start?.startMinutes ?: foreslaaetStart) }
@@ -283,7 +262,7 @@ private fun TimeDialog(
                         Text("  –  ")
                         TidKnap(til, { til = it })
                     }
-                    if (start == null) {
+                    if (start == null && visDage) {
                         Spacer(Modifier.height(12.dp))
                         Text("Dage", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -329,5 +308,3 @@ private fun TimeDialog(
     }
 }
 
-@Suppress("unused")
-private val tomFlow = flowOf(emptyList<SchoolLessonEntity>())

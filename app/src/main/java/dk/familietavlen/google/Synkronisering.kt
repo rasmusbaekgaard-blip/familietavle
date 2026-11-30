@@ -40,7 +40,7 @@ class Synkronisering(
         val fejl = try {
             val token = google.token()
             sendAendringer(token)
-            hentAlt(token, s.kalendere.filter { it.vis }.map { it.id to it.farve })
+            hentAlt(token, s.kalendere.filter { it.vis })
             null
         } catch (e: IkkeLoggetIndException) {
             e.message
@@ -92,11 +92,13 @@ class Synkronisering(
         }
     }
 
-    private suspend fun hentAlt(token: String, kalendere: List<Pair<String, Long>>) {
+    private suspend fun hentAlt(token: String, kalendere: List<dk.familietavlen.data.KalenderValg>) {
         val nu = System.currentTimeMillis()
         val fra = nu - 14L * 24 * 3_600_000
         val til = nu + 180L * 24 * 3_600_000
-        for ((id, farve) in kalendere) {
+        for (k in kalendere) {
+            val id = k.id
+            val farve = k.farve
             val liste = KalenderApi.begivenheder(token, id, fra, til)
             db.withTransaction {
                 dao.deleteSyncedInRange(id, fra, til)
@@ -114,7 +116,7 @@ class Synkronisering(
                             endMillis = g.slutMs,
                             allDay = g.heleDagen,
                             colorArgb = farve,
-                            profileIds = g.profiler,
+                            profileIds = g.profiler.ifBlank { k.profilId?.toString().orEmpty() },
                             createdOnBoard = g.tavleUid != null,
                             syncStatus = SyncStatus.OK,
                             updatedAt = nu,
@@ -123,7 +125,7 @@ class Synkronisering(
                 }
             }
         }
-        dao.deleteNotInCalendars(kalendere.map { it.first })
+        dao.deleteNotInCalendars(kalendere.map { it.id })
     }
 
     // ---------- Ændringer fra tavlen ----------

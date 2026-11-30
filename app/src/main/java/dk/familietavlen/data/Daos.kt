@@ -57,6 +57,18 @@ interface SchoolDao {
 
     @Query("SELECT * FROM school_lessons WHERE childId = :childId AND weekday = :weekday ORDER BY startMinutes")
     suspend fun getDay(childId: Long, weekday: Int): List<SchoolLessonEntity>
+
+    @Query("SELECT * FROM school_date_overrides WHERE date = :date")
+    fun observeOverridesForDate(date: String): Flow<List<SchoolDateOverrideEntity>>
+
+    @Query("SELECT * FROM school_date_overrides WHERE childId = :childId AND date >= :fromDate AND date <= :toDate")
+    fun observeOverridesBetween(childId: Long, fromDate: String, toDate: String): Flow<List<SchoolDateOverrideEntity>>
+
+    @Upsert
+    suspend fun upsertOverride(o: SchoolDateOverrideEntity)
+
+    @Query("DELETE FROM school_date_overrides WHERE childId = :childId AND date = :date")
+    suspend fun deleteOverride(childId: Long, date: String)
 }
 
 @Dao
@@ -69,6 +81,12 @@ interface KindergartenDao {
 
     @Query("SELECT * FROM kindergarten_date_notes WHERE date = :date")
     fun observeDateNotes(date: String): Flow<List<KindergartenDateNoteEntity>>
+
+    @Query("SELECT * FROM kindergarten_date_notes WHERE childId = :childId AND date >= :fromDate AND date <= :toDate")
+    fun observeDateNotesBetween(childId: Long, fromDate: String, toDate: String): Flow<List<KindergartenDateNoteEntity>>
+
+    @Query("DELETE FROM kindergarten_date_notes WHERE childId = :childId AND date = :date")
+    suspend fun deleteDateNoteFor(childId: Long, date: String)
 
     @Query("SELECT * FROM kindergarten_date_notes WHERE childId = :childId AND date >= :fromDate ORDER BY date")
     fun observeDateNotesForChild(childId: Long, fromDate: String): Flow<List<KindergartenDateNoteEntity>>
@@ -147,6 +165,9 @@ interface RecipeDao {
 
     @Query("SELECT COUNT(*) FROM recipes WHERE builtIn = 1")
     suspend fun builtInCount(): Int
+
+    @Query("SELECT name FROM recipes")
+    suspend fun allNames(): List<String>
 }
 
 /** Madplan-række sammen med opskriftens navn (hvis der er valgt en). */
@@ -305,6 +326,7 @@ interface CalendarDao {
 @Dao
 interface MaintenanceDao {
     @Query("DELETE FROM school_lessons") suspend fun clearLessons()
+    @Query("DELETE FROM school_date_overrides") suspend fun clearOverrides()
     @Query("DELETE FROM school_day_notes") suspend fun clearDayNotes()
     @Query("DELETE FROM kindergarten_weekly") suspend fun clearKgWeekly()
     @Query("DELETE FROM kindergarten_date_notes") suspend fun clearKgNotes()

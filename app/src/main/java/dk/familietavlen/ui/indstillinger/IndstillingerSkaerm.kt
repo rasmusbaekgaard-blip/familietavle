@@ -72,6 +72,7 @@ fun IndstillingerSkaerm(
     var bekraeftEksempel by remember { mutableStateOf(false) }
     var bekraeftRyd by remember { mutableStateOf(false) }
     var besked by remember { mutableStateOf<String?>(null) }
+    var visGrundskema by remember { mutableStateOf(false) }
 
     // Indstillingerne lukker, når PIN-oplåsningen udløber (2 min uden berøring).
     LaunchedEffect(Unit) {
@@ -87,6 +88,22 @@ fun IndstillingerSkaerm(
             opdatering++
             delay(2_000)
         }
+    }
+
+    if (visGrundskema) {
+        Column(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        container.pin.forlaengOplaasning()
+                    }
+                }
+            }
+        ) {
+            GrundskemaSkaerm(container, paaTilbage = { visGrundskema = false })
+        }
+        return
     }
 
     Row(
@@ -106,6 +123,19 @@ fun IndstillingerSkaerm(
         // ---------- Venstre kolonne: familien ----------
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Text("Indstillinger", style = MaterialTheme.typography.displaySmall)
+            SektionsTitel("Grundskema")
+            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Skoleskema og børnehavens faste uge. Gentages hver uge – enkelte dage rettes under fanerne Skole og Børnehave.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Button(onClick = { visGrundskema = true }) { Text("Åbn grundskema") }
+                }
+            }
             SektionsTitel("Familien")
             FamilieListe(
                 profiler = profiler,

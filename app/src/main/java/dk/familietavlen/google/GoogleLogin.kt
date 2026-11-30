@@ -25,6 +25,7 @@ object GoogleHjaelp {
                 vis = g?.vis ?: true,
                 skriv = (g?.skriv ?: k.primaer) && k.kanSkrive,
                 kanSkrive = k.kanSkrive,
+                profilId = g?.profilId,
             )
         }
         c.settings.saetKalendere(nye)

@@ -5,7 +5,10 @@ import android.util.Log
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -183,18 +186,40 @@ class SkaermTest {
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
-        trin("skole") {
-            fane("SKOLE")
-            foto("skole")
+        trin("grundskema") {
+            fane("INDSTILLINGER")
+            vent("Åbn grundskema")
+            compose.onNodeWithText("Åbn grundskema").performClick()
+            vent("Grundskema")
+            foto("grundskema_skole")
             compose.onAllNodesWithText("Tilføj time").onFirst().performClick()
             vent("Ny time")
-            foto("skole_ny_time")
+            foto("grundskema_ny_time")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            Thread.sleep(500)
+            compose.onNodeWithText("Børnehave").performClick()
+            Thread.sleep(800)
+            foto("grundskema_boernehave")
+            compose.onNodeWithContentDescription("Tilbage til indstillinger").performClick()
+            Thread.sleep(500)
+        }
+
+        trin("skole") {
+            fane("SKOLE")
+            foto("skole_uge")
+            compose.onAllNodesWithText("Ret dagen").onFirst().performClick()
+            vent("Gem for denne dag")
+            foto("skole_ret_dag")
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
         trin("boernehave") {
             fane("BOERNEHAVE")
-            foto("boernehave")
+            foto("boernehave_uge")
+            compose.onAllNodesWithText("Ret dagen").onFirst().performClick()
+            vent("Gem for denne dag")
+            foto("boernehave_ret_dag")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
         trin("pligter") {
@@ -211,12 +236,28 @@ class SkaermTest {
         trin("madplan") {
             fane("MADPLAN")
             foto("madplan")
+            app.container.pin.laas()
+            compose.onNodeWithText("Tacos").performClick()
+            Thread.sleep(800)
+            foto("madplan_kraever_pin")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("profil_dialog") {
+            fane("INDSTILLINGER")
+            compose.onAllNodesWithContentDescription("Redigér Ida").onFirst().performClick()
+            Thread.sleep(800)
+            foto("profil_rediger")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
         trin("opskrifter") {
             fane("OPSKRIFTER")
             foto("opskrifter")
-            compose.onNodeWithText("Søg").performTextInput("Lasagne")
+            compose.onNodeWithText("Søg").performTextInput("Kalvefrikassé")
+            Thread.sleep(600)
+            foto("opskrift_ny_ret")
+            compose.onNodeWithText("Kalvefrikassé").performTextReplacement("Lasagne")
             Thread.sleep(600)
             compose.onAllNodesWithText("Lasagne").onFirst().performClick()
             foto("opskrift_lasagne")

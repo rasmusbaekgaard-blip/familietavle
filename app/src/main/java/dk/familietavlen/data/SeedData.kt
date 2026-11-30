@@ -13,9 +13,11 @@ object SeedData {
     /** Standardindhold der altid skal findes (faste varer-knapper). */
     suspend fun sikrStandardData(db: FamilieDatabase) {
         val opskrifter = db.recipeDao()
-        if (opskrifter.builtInCount() == 0) {
+        val findes = opskrifter.allNames().map { it.lowercase() }.toSet()
+        val mangler = Opskrifter.alle.filter { it.navn.lowercase() !in findes }
+        if (mangler.isNotEmpty()) {
             db.withTransaction {
-                Opskrifter.alle.forEach { o ->
+                mangler.forEach { o ->
                     val id = opskrifter.insert(
                         RecipeEntity(name = o.navn, baseServings = 4, minutes = o.minutter, steps = o.trin.joinToString("\n"), builtIn = true)
                     )
@@ -161,7 +163,7 @@ object SeedData {
     /** Rydder skemaer, pligter, madplan, noter og lokale aftaler (ikke profiler og opskrifter). */
     suspend fun rydEksempeldata(db: FamilieDatabase) {
         val m = db.maintenanceDao()
-        m.clearLessons(); m.clearDayNotes(); m.clearKgWeekly(); m.clearKgNotes()
+        m.clearLessons(); m.clearOverrides(); m.clearDayNotes(); m.clearKgWeekly(); m.clearKgNotes()
         m.clearChores(); m.clearCompletions(); m.clearMealPlan()
         m.clearNotes(); m.clearTodos(); m.clearLocalEvents()
     }

@@ -2,6 +2,7 @@ package dk.familietavlen.ui.indstillinger
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +19,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +43,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dk.familietavlen.AppContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dk.familietavlen.data.Indstillinger
+import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.google.BackupFil
 import dk.familietavlen.google.GoogleHjaelp
 import dk.familietavlen.google.rememberGoogleLogin
@@ -73,6 +78,7 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
     var besked by remember { mutableStateOf<String?>(null) }
     var arbejder by remember { mutableStateOf(false) }
     var bekraeftLogUd by remember { mutableStateOf(false) }
+    val profiler by container.db.profileDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val login = rememberGoogleLogin(container) { email, fejl ->
         besked = fejl ?: "Forbundet som $email"
         arbejder = false
@@ -124,13 +130,19 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
             }
             Spacer(Modifier.height(12.dp))
             Text("Kalendere", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            Daempet("\"Vis\" = vises på tavlen. \"Skriv\" = nye aftaler fra tavlen lægges her. Bed din partner dele sin kalender med ${s.googleKonto} med \"Foretag ændringer i begivenheder\".")
+            Daempet("Vælg hvem hver kalender tilhører – så får aftalerne personens farve og billede. \"Vis\" = vises på tavlen. \"Skriv\" = nye aftaler fra tavlen lægges her. Bed din partner dele sin kalender med ${s.googleKonto} med \"Foretag ændringer i begivenheder\".")
             if (s.kalendere.isEmpty()) TomTekst("Ingen kalendere hentet endnu")
             s.kalendere.forEach { k ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Prik(k.farve.somFarve(), 16.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(k.navn, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    PersonVaelger(profiler, k.profilId) { pid ->
+                        scope.launch {
+                            container.settings.saetKalendere(s.kalendere.map { if (it.id == k.id) it.copy(profilId = pid) else it })
+                            container.sync.snart()
+                        }
+                    }
                     Text("Vis", style = MaterialTheme.typography.labelMedium)
                     Checkbox(checked = k.vis, onCheckedChange = { on ->
                         scope.launch {
@@ -327,6 +339,25 @@ fun NatSektion(container: AppContainer, s: Indstillinger) {
             Text("til", style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.width(8.dp))
             TidKnap(s.natSlut, { m -> scope.launch { container.settings.saetNatTider(s.natStart, m) } })
+        }
+    }
+}
+
+
+/** Lille knap der viser og vælger, hvilken person en kalender tilhører. */
+@Composable
+private fun PersonVaelger(profiler: List<ProfileEntity>, valgt: Long?, paaVaelg: (Long?) -> Unit) {
+    var aaben by remember { mutableStateOf(false) }
+    val p = profiler.firstOrNull { it.id == valgt }
+    Box {
+        TextButton(onClick = { aaben = true }) {
+            Text(if (p != null) "${p.emoji} ${p.name}" else "Vælg person", maxLines = 1)
+        }
+        DropdownMenu(expanded = aaben, onDismissRequest = { aaben = false }) {
+            profiler.forEach { pr ->
+                DropdownMenuItem(text = { Text("${pr.emoji}  ${pr.name}") }, onClick = { aaben = false; paaVaelg(pr.id) })
+            }
+            DropdownMenuItem(text = { Text("Ingen person") }, onClick = { aaben = false; paaVaelg(null) })
         }
     }
 }

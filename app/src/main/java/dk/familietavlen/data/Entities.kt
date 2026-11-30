@@ -55,6 +55,19 @@ data class SchoolDayNoteEntity(
     val text: String,
 )
 
+/**
+ * Ændring af skoleskemaet for én bestemt dato (fx en udflugt).
+ * Timerne gemmes som JSON, så hele dagen kan erstattes uden at røre grundskemaet.
+ */
+@Entity(tableName = "school_date_overrides", primaryKeys = ["childId", "date"])
+data class SchoolDateOverrideEntity(
+    val childId: Long,
+    val date: String,
+    val lessonsJson: String,
+    val husk: String?,
+    val fri: Boolean,
+)
+
 // ---------- Børnehave ----------
 
 @Entity(tableName = "kindergarten_weekly", primaryKeys = ["childId", "weekday"])
