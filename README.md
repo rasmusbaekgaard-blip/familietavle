@@ -1,84 +1,89 @@
-# Familietavlen – fase 1
+# Familietavlen
 
-Familieplanner til Lenovo Tab P11 (2021): liggende format, altid tændt og fuld skærm med kode.
+Familieplanner til en Lenovo Tab P11 (2021), der hænger på væggen: liggende format, altid tændt og fuld skærm med kode.
 
-## Hvad fase 1 indeholder
-- Mørk tavle-tema med store skrifter og navigation i venstre side (10 faner)
-- Opstartsguide: voksen-PIN (indtastes to gange) og oprettelse af familien
-- Voksen-PIN: gemt som PBKDF2-hash, spærring i 1 minut efter 5 forkerte forsøg, låst op i 2 minutter ad gangen
-- Fuld skærm: skjulte systembjælker, skærmfastgørelse (startLockTask), mulighed for at vælge appen som startskærm og en knap til "Forlad fuld skærm" (kræver PIN)
-- Skærmen holdes tændt. Tilbage-knappen fører altid til forsiden, og tavlen vender selv tilbage til forsiden efter 3 minutter uden brug
-- Forsiden: ur, dato og ugenummer, samt kort for kalender, aftensmad, skole, børnehave, pligter (med afkrydsning og stjerner) og huskeliste (med tilføjelse), plus sticky notes. Der er et særskilt weekendlayout, og dagen skifter automatisk ved midnat
-- Database til hele appen (Room). Alle tabeller til de senere faser findes allerede
-- Indstillinger (kræver PIN): familie, fuld skærm, startskærm, batterioptimering, hold skærm tændt, skift PIN, eksempeldata og fejllog
+Den færdige APK ligger under **Releases** (nyeste `build-N` → `Familietavlen.apk`). Hvert push til `main` bygger automatisk en ny.
 
-Fanerne Kalender, Skole, Børnehave, Pligter, Madplan, Opskrifter, Indkøb og Noter viser "Kommer i fase X".
+## Funktioner
+- **Forside**: ur, dato og uge samt kort for dagens kalender, aftensmad, skole (med "husk"), børnehave, pligter med stjerner og huskeliste, plus sticky notes. Der er et særskilt weekendlayout.
+- **Kalender**: dags-, uge- og månedsvisning. Man kan oprette, redigere og slette aftaler og vælge personer. Tovejs-synkronisering med Google Kalender sker hvert 5. minut, mens tavlen er synlig, og hvert 15. minut i baggrunden. Ændringer gemmes i kø uden net.
+- **Skoleskema**: mandag-fredag for hvert skolebarn med fag, tid og farve. Man kan tilføje en time til flere dage på én gang, og der er et "husk"-felt for hver dag.
+- **Børnehave**: fast ugeskema og særlige dage, der erstatter den faste tekst.
+- **Pligter**: pligter for hvert barn (hver dag, bestemte dage eller én gang) med 1-5 stjerner. Der er en ugeoversigt, og man kan give, fjerne og nulstille stjerner (PIN).
+- **Madplan**: 7 dage. Retten vælges fra opskrifterne, som fritekst eller som "tilfældig ret", og antal personer kan sættes for hver dag. Ugens ingredienser overføres samlet til indkøbslisten (basisvarer kan vælges fra).
+- **Opskrifter**: 30 danske livretter, der kan skaleres fra 1 til 10 personer, og man kan lave sine egne.
+- **Indkøb**: faste varer-knapper, forslag mens man skriver og stemmeinput på dansk ("to liter mælk, æg og rugbrød"). Ens varer lægges sammen, listen grupperes efter butiksafdeling, og man kan se, hvem der har tilføjet hvad. Listen kan sendes via Gmail (PIN).
+- **Noter**: sticky notes (vælg, om de vises på forsiden) og huskeliste.
+- **Natdæmpning**: mellem de valgte tider dæmpes skærmen til minimum med et svagt ur og morgendagens første aftale. Et tryk vækker tavlen i 2 minutter.
+- **Fuld skærm og kiosk**: appen fastgøres (skærmfastgørelse) og kan vælges som startskærm-app. Den genstarter efter crash og strømsvigt, og tilbage-knappen lukker den ikke. Efter 3 minutter uden brug vender den tilbage til forsiden.
+- **Voksen-PIN**: kræves til indstillinger, sletning, pligter og stjerner, afsendelse af indkøbslisten og til at forlade fuld skærm. Ved "Glemt koden?" sendes en engangskode til Google-kontoen.
+- **Backup**: hver nat kl. 03 til Google Drive (skjult app-mappe). De seneste 14 backups gemmes, og man kan gendanne en backup fra Indstillinger.
 
-## Byg APK-filen med GitHub (uden Android Studio)
-1. Opret et **privat** repository på github.com, fx `familietavlen`.
-2. Upload hele indholdet af denne mappe, inklusive den skjulte mappe `.github`. Det nemmeste er GitHub Desktop eller `git push`.
-3. Gå til fanen **Actions** i repositoriet. Workflowet "Byg APK" starter af sig selv ved hvert push til `main`. Du kan også starte det manuelt med "Run workflow".
-4. Når byggeriet er færdigt (ca. 5-8 min.), åbner du kørslen og henter **Familietavlen-apk** under *Artifacts*. Zip-filen indeholder:
-   - `Familietavlen.apk` (release, den hurtigste)
-   - `Familietavlen-debug.apk`
+## 1. Fast signeringsnøgle (én gang)
+Repositoriet indeholder en krypteret signeringsnøgle (`noegle/familie.jks.enc`). Adgangskoden er ikke i repositoriet. GitHub skal have den som en "secret":
 
-### Fast signeringsnøgle (anbefales nu, kræves i fase 4)
-Google-login i fase 4 kræver, at APK-filen altid er signeret med den samme nøgle. Lav den én gang på en computer med Java:
+1. Gå til github.com → **familietavle** → **Settings** → **Secrets and variables** → **Actions**.
+2. Tryk på **New repository secret**.
+3. Name: `FAMILIE_NOEGLE`. Secret: den adgangskode, du har fået af Claude.
+4. Tryk på **Add secret**. Byg derefter igen (Actions → Byg APK → Run workflow), eller bed Claude om at bygge.
 
+Uden denne secret bliver APK-filen signeret med en midlertidig nøgle, og så virker Google-login ikke.
+
+Nøglens **SHA-1** (bruges i Google Cloud):
 ```
-keytool -genkeypair -v -keystore familie.jks -alias familie -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 familie.jks > familie.b64      (på Mac: base64 -i familie.jks -o familie.b64)
+9C:9B:08:70:66:63:12:EF:F3:57:2D:56:DF:63:25:1E:DD:74:71:12
 ```
 
-Under repositoriets **Settings → Secrets and variables → Actions** opretter du disse fire secrets:
+## 2. Google Cloud (til kalender, Gmail og backup)
+Det tager ca. 10 minutter og gøres på en computer eller telefon på https://console.cloud.google.com
 
-| Navn | Værdi |
-|---|---|
-| `FAMILIE_KEYSTORE_BASE64` | indholdet af `familie.b64` |
-| `FAMILIE_KEYSTORE_PASSWORD` | den adgangskode, du valgte |
-| `FAMILIE_KEY_ALIAS` | `familie` |
-| `FAMILIE_KEY_PASSWORD` | den adgangskode, du valgte |
+1. **Opret projekt**: Vælg projekt (øverst) → *Nyt projekt* → navn "Familietavlen" → *Opret*.
+2. **Slå API'er til**: *API'er og tjenester* → *Bibliotek*. Søg og tryk **Aktivér** på:
+   - Google Calendar API
+   - Gmail API
+   - Google Drive API
+3. **OAuth-samtykkeskærm** (*Google Auth Platform* → *Branding* / *OAuth-samtykkeskærm*):
+   - Appnavn: Familietavlen. Support-mail og udvikler-mail: din egen.
+   - Målgruppe: **Ekstern**.
+   - Under *Dataadgang* tilføjer du disse scopes:
+     `https://www.googleapis.com/auth/calendar`,
+     `https://www.googleapis.com/auth/gmail.send`,
+     `https://www.googleapis.com/auth/drive.appdata`
+   - Under *Målgruppe*: tryk **Udgiv app** (status "I produktion"). Ellers udløber login efter 7 dage. Appen skal ikke verificeres til privat brug.
+4. **Opret Android-klient**: *Klienter* (eller *Loginoplysninger*) → *Opret klient* → Programtype **Android**:
+   - Pakkenavn: `dk.familietavlen`
+   - SHA-1-certifikatfingeraftryk: `9C:9B:08:70:66:63:12:EF:F3:57:2D:56:DF:63:25:1E:DD:74:71:12`
+   - Tryk på *Opret*.
+5. Vent 5-10 minutter (Google er lidt om at opdatere).
 
-Gem `familie.jks` og adgangskoden et sikkert sted. Hvis nøglen skiftes, skal appen afinstalleres og installeres igen.
+## 3. Log ind på tavlen
+1. Familietavlen → **Indstillinger** (PIN) → **Google** → **Log ind med Google**.
+2. Vælg kontoen. Google viser "Google har ikke verificeret denne app" → **Avanceret** → **Gå til Familietavlen** → giv adgang.
+   Hvis login-vinduet ikke åbner, så tryk først **Forlad fuld skærm**, log ind, og start fuld skærm igen.
+3. Vælg, hvilke kalendere der skal **vises**, og hvilke nye aftaler skal **skrives** til.
+4. Tilføj **mailmodtagere** til indkøbslisten.
 
-## Installér på tabletten
-1. Hent zip-filen fra Actions på tabletten (eller kopiér `Familietavlen.apk` over med USB), og pak den ud.
-2. Tryk på `Familietavlen.apk`. Første gang skal du tillade "Installér ukendte apps" for den app, du åbner filen fra (fx Filer eller Chrome).
-3. Åbn Familietavlen, og gennemfør opstartsguiden.
+**Din kones kalender**: Hun åbner Google Kalender → Indstillinger → sin kalender → *Del med bestemte personer* → tilføjer kontoen fra tavlen med **"Foretag ændringer i begivenheder"**. Tryk derefter på **Hent kalendere igen** på tavlen, og sæt flueben ved Vis og Skriv. Alternativt opretter I en fælles "Familie"-kalender, som I begge abonnerer på.
 
-## Opsætning af tabletten (always-on)
-- **Skærmlås-PIN**: Indstillinger → Sikkerhed → Skærmlås → PIN.
-- **Fastgør app**: Indstillinger → Sikkerhed → Avanceret → *Fastgør app* → slå til, og slå også *Bed om PIN før frigørelse* til.
-- **Startskærm-app**: I Familietavlen: Indstillinger → Fuld skærm → "Vælg", og vælg Familietavlen.
-- **Batteribeskyttelse**: Indstillinger → Batteri → *Batteribeskyttelsestilstand* → slå til (opladningen stopper ved 60 %).
-- **Batterioptimering**: I Familietavlen: Indstillinger → Fuld skærm → "Undtag".
-- **Wifi**: Indstillinger → Netværk → Wifi → Præferencer → *Hold wifi tændt under dvale* → Altid (hvis menuen findes).
+## 4. Installér og opsæt tabletten
+1. Hent `Familietavlen.apk` fra Releases på tabletten, og tryk på den. Tillad "Installér ukendte apps".
+   *Kom du fra en build lavet før den faste nøgle: afinstallér den gamle version først.*
+2. Gennemfør opstartsguiden (PIN og familie).
+3. Android-indstillinger på tabletten:
+   - **Skærmlås-PIN**: Indstillinger → Sikkerhed → Skærmlås → PIN.
+   - **Fastgør app**: Indstillinger → Sikkerhed → Avanceret → *Fastgør app* → til, og slå *Bed om PIN før frigørelse* til.
+   - **Batteribeskyttelse**: Indstillinger → Batteri → *Batteribeskyttelsestilstand* → til (stopper opladningen ved 60 %).
+   - **Talegenkendelse uden net** (valgfrit): Google-appen → Indstillinger → Stemme → Offlinetalegenkendelse → hent dansk.
+4. I Familietavlen → Indstillinger → **Fuld skærm**: vælg som startskærm-app, og undtag fra batterioptimering.
 
-Bemærk: Efter en genstart eller et strømsvigt skal en voksen taste tablettens skærmlås-PIN én gang. Derefter starter tavlen af sig selv.
-
-## Test af fase 1 – tjekliste
-- [ ] Opstartsguiden: PIN tastes to gange, familien oprettes (mindst én voksen)
-- [ ] Forsiden vises i fuld skærm uden status- og navigationsbjælker
-- [ ] Indstillinger → Eksempeldata → "Indlæs eksempeldata" fylder forsiden
-- [ ] Pligter og huskeliste kan krydses af direkte på forsiden. Stjernerne tælles op
-- [ ] "+" på huskelisten tilføjer et punkt med den aktive profils emoji
-- [ ] Profilvælgeren (avatar øverst til venstre) skifter, hvem der er aktiv
-- [ ] Indstillinger kræver PIN. 5 forkerte forsøg giver 1 minuts spærring
-- [ ] "Forlad fuld skærm" frigør appen. "Start fuld skærm" fastgør den igen
-- [ ] Tilbage-knappen lukker ikke appen
-- [ ] Efter 3 minutter uden berøring vender tavlen tilbage til forsiden
-- [ ] Tjek, om kortene på forsiden kan læses fra den afstand, tavlen skal hænge i
+Efter en genstart eller et strømsvigt skal en voksen taste tablettens skærmlås-PIN én gang. Derefter starter tavlen af sig selv.
 
 ## Projektstruktur
 ```
 app/src/main/java/dk/familietavlen/
-  FamilieApp.kt, MainActivity.kt      app-start, fuld skærm, hold skærmen tændt
-  data/                               Room-database, DAO'er, indstillinger, eksempeldata
-  sikkerhed/                          PIN, PIN-tastatur, skærmfastgørelse
-  ui/FamilieAppRod.kt                 navigation og profilvælger
-  ui/hjem/                            forsiden
-  ui/indstillinger/                   indstillinger
-  ui/opstart/                         opstartsguide
-  ui/familie/                         profiler
-  ui/komponenter/, ui/tema/           fælles komponenter og tema
+  FamilieApp.kt, MainActivity.kt   app-start, fuld skærm, hold skærmen tændt
+  data/                            Room-database, DAO'er, indstillinger, opskrifter, indkøbslogik
+  google/                          login, Kalender-, Gmail- og Drive-API, synkronisering, baggrundsjob
+  sikkerhed/                       PIN, PIN-tastatur, skærmfastgørelse
+  ui/                              én mappe pr. fane + fælles komponenter og tema
 ```
