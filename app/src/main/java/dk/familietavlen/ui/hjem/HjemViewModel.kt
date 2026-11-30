@@ -107,7 +107,7 @@ class HjemViewModel(private val c: AppContainer) : ViewModel() {
     val begivenheder: StateFlow<List<CalendarEventEntity>> = dato.flatMapLatest { d ->
         val fra = d.atStartOfDay(zone).toInstant().toEpochMilli()
         val til = d.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        db.calendarDao().observeBetween(fra, til)
+        db.calendarDao().observeBetween(fra, til).map { liste -> liste.distinctBy { it.localUid } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val maaltid: StateFlow<MealWithName?> = dato.flatMapLatest { d ->

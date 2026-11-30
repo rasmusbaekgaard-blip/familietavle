@@ -4,17 +4,29 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import dk.familietavlen.data.FamilieDatabase
+import dk.familietavlen.data.SeedData
+import dk.familietavlen.google.Arbejdere
+import dk.familietavlen.google.Backup
+import dk.familietavlen.google.GoogleKonto
+import dk.familietavlen.google.Synkronisering
 import dk.familietavlen.data.SettingsRepository
 import dk.familietavlen.data.familieDataStore
 import dk.familietavlen.sikkerhed.PinManager
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /** Simpel manuel afhængighedsinjektion – én instans af hver for hele appen. */
-class AppContainer(context: Context) {
+class AppContainer(context: Context, scope: CoroutineScope) {
     val db: FamilieDatabase = FamilieDatabase.create(context)
     val settings = SettingsRepository(context.familieDataStore)
     val pin = PinManager(context.familieDataStore)
+    val google = GoogleKonto(context, settings)
+    val sync = Synkronisering(db, settings, google, scope)
+    val backup = Backup(context, db, settings, google)
 }
 
 class FamilieApp : Application() {
@@ -22,10 +34,15 @@ class FamilieApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
+        container = AppContainer(this, appScope)
         installerCrashLog()
+        // Sørg for opskrifter og faste varer (også for dem der har installeret en tidligere version).
+        appScope.launch { runCatching { SeedData.sikrStandardData(container.db) } }
+        runCatching { Arbejdere.planlaeg(this) }
     }
 
     /**

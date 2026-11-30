@@ -12,7 +12,7 @@ jobs:
   byg:
     runs-on: ubuntu-latest
     env:
-      KEYSTORE_B64: ${{ secrets.FAMILIE_KEYSTORE_BASE64 }}
+      FAMILIE_NOEGLE: ${{ secrets.FAMILIE_NOEGLE }}
 
     steps:
       - name: Hent koden
@@ -27,36 +27,40 @@ jobs:
       - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Fast signeringsnøgle (hvis den er sat op)
-        if: env.KEYSTORE_B64 != ''
+      - name: Fast signeringsnøgle
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/familie.jks"
-          echo "FAMILIE_KEYSTORE_FILE=$RUNNER_TEMP/familie.jks" >> "$GITHUB_ENV"
-          echo "FAMILIE_KEYSTORE_PASSWORD=${{ secrets.FAMILIE_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "FAMILIE_KEY_ALIAS=${{ secrets.FAMILIE_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "FAMILIE_KEY_PASSWORD=${{ secrets.FAMILIE_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          if [ -n "$FAMILIE_NOEGLE" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in noegle/familie.jks.enc -out "$RUNNER_TEMP/familie.jks" -pass env:FAMILIE_NOEGLE
+            echo "FAMILIE_KEYSTORE_FILE=$RUNNER_TEMP/familie.jks" >> "$GITHUB_ENV"
+            echo "FAMILIE_KEYSTORE_PASSWORD=$FAMILIE_NOEGLE" >> "$GITHUB_ENV"
+            echo "FAMILIE_KEY_ALIAS=familie" >> "$GITHUB_ENV"
+            echo "FAMILIE_KEY_PASSWORD=$FAMILIE_NOEGLE" >> "$GITHUB_ENV"
+            echo "Bruger den faste nøgle."
+          else
+            echo "::warning::Secret FAMILIE_NOEGLE mangler – APK'en signeres med en midlertidig nøgle, og Google-login virker ikke."
+          fi
 
       - name: Byg
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug assembleRelease
+          ./gradlew --no-daemon assembleRelease
 
-      - name: Omdøb APK-filer
+      - name: Omdøb APK
         run: |
           mkdir -p ud
-          cp app/build/outputs/apk/debug/app-debug.apk ud/Familietavlen-debug.apk
           cp app/build/outputs/apk/release/app-release.apk ud/Familietavlen.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Familietavlen-apk
-          path: ud/*.apk
+          path: ud/Familietavlen.apk
 
-      - name: Udgiv som release (så APK-filen kan hentes direkte)
+      - name: Udgiv som release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Familietavlen build ${{ github.run_number }}
           body: Automatisk bygget fra ${{ github.sha }}
-          files: ud/*.apk
+          files: ud/Familietavlen.apk

@@ -37,6 +37,9 @@ interface SchoolDao {
     @Query("SELECT * FROM school_day_notes WHERE weekday = :weekday")
     fun observeDayNotes(weekday: Int): Flow<List<SchoolDayNoteEntity>>
 
+    @Query("SELECT * FROM school_day_notes WHERE childId = :childId")
+    fun observeDayNotesForChild(childId: Long): Flow<List<SchoolDayNoteEntity>>
+
     @Upsert
     suspend fun upsertLesson(lesson: SchoolLessonEntity): Long
 
@@ -48,6 +51,12 @@ interface SchoolDao {
 
     @Query("DELETE FROM school_lessons WHERE childId = :childId")
     suspend fun deleteAllForChild(childId: Long)
+
+    @Query("DELETE FROM school_lessons WHERE childId = :childId AND weekday = :weekday")
+    suspend fun deleteDay(childId: Long, weekday: Int)
+
+    @Query("SELECT * FROM school_lessons WHERE childId = :childId AND weekday = :weekday ORDER BY startMinutes")
+    suspend fun getDay(childId: Long, weekday: Int): List<SchoolLessonEntity>
 }
 
 @Dao
@@ -55,13 +64,19 @@ interface KindergartenDao {
     @Query("SELECT * FROM kindergarten_weekly WHERE weekday = :weekday")
     fun observeWeekly(weekday: Int): Flow<List<KindergartenWeeklyEntity>>
 
+    @Query("SELECT * FROM kindergarten_weekly WHERE childId = :childId")
+    fun observeWeeklyForChild(childId: Long): Flow<List<KindergartenWeeklyEntity>>
+
     @Query("SELECT * FROM kindergarten_date_notes WHERE date = :date")
     fun observeDateNotes(date: String): Flow<List<KindergartenDateNoteEntity>>
+
+    @Query("SELECT * FROM kindergarten_date_notes WHERE childId = :childId AND date >= :fromDate ORDER BY date")
+    fun observeDateNotesForChild(childId: Long, fromDate: String): Flow<List<KindergartenDateNoteEntity>>
 
     @Upsert
     suspend fun upsertWeekly(entry: KindergartenWeeklyEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDateNote(note: KindergartenDateNoteEntity): Long
 
     @Delete
@@ -76,11 +91,20 @@ interface ChoreDao {
     @Query("SELECT * FROM chore_completions WHERE date = :date")
     fun observeCompletions(date: String): Flow<List<ChoreCompletionEntity>>
 
+    @Query("SELECT * FROM chore_completions WHERE date >= :fromDate AND date <= :toDate")
+    fun observeCompletionsBetween(fromDate: String, toDate: String): Flow<List<ChoreCompletionEntity>>
+
+    @Query("SELECT * FROM star_adjustments WHERE date >= :fromDate AND date <= :toDate")
+    fun observeAdjustmentsBetween(fromDate: String, toDate: String): Flow<List<StarAdjustmentEntity>>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCompletion(completion: ChoreCompletionEntity): Long
 
     @Query("DELETE FROM chore_completions WHERE choreId = :choreId AND date = :date")
     suspend fun deleteCompletion(choreId: Long, date: String)
+
+    @Query("DELETE FROM chore_completions WHERE choreId = :choreId")
+    suspend fun deleteCompletionsForChore(choreId: Long)
 
     @Upsert
     suspend fun upsertChore(chore: ChoreEntity): Long
@@ -94,7 +118,7 @@ interface ChoreDao {
 
 @Dao
 interface RecipeDao {
-    @Query("SELECT * FROM recipes ORDER BY name")
+    @Query("SELECT * FROM recipes ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<RecipeEntity>>
 
     @Query("SELECT * FROM recipes WHERE id = :id")
@@ -103,11 +127,23 @@ interface RecipeDao {
     @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :recipeId ORDER BY sortOrder")
     suspend fun ingredients(recipeId: Long): List<RecipeIngredientEntity>
 
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :recipeId ORDER BY sortOrder")
+    fun observeIngredients(recipeId: Long): Flow<List<RecipeIngredientEntity>>
+
     @Insert
     suspend fun insert(recipe: RecipeEntity): Long
 
+    @Upsert
+    suspend fun upsert(recipe: RecipeEntity): Long
+
     @Insert
     suspend fun insertIngredients(items: List<RecipeIngredientEntity>)
+
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId = :recipeId")
+    suspend fun deleteIngredients(recipeId: Long)
+
+    @Query("DELETE FROM recipes WHERE id = :recipeId")
+    suspend fun deleteRecipe(recipeId: Long)
 
     @Query("SELECT COUNT(*) FROM recipes WHERE builtIn = 1")
     suspend fun builtInCount(): Int
@@ -131,17 +167,39 @@ interface MealPlanDao {
     )
     fun observeForDate(date: String): Flow<MealWithName?>
 
+    @Query(
+        """SELECT m.date, m.recipeId, m.freeText, m.servings, r.name AS recipeName
+           FROM meal_plan m LEFT JOIN recipes r ON r.id = m.recipeId
+           WHERE m.date >= :fromDate AND m.date <= :toDate ORDER BY m.date"""
+    )
+    fun observeBetween(fromDate: String, toDate: String): Flow<List<MealWithName>>
+
+    @Query("SELECT * FROM meal_plan WHERE date >= :fromDate AND date <= :toDate ORDER BY date")
+    suspend fun getBetween(fromDate: String, toDate: String): List<MealPlanEntity>
+
     @Upsert
     suspend fun upsert(entry: MealPlanEntity)
+
+    @Query("DELETE FROM meal_plan WHERE date = :date")
+    suspend fun delete(date: String)
 }
 
 @Dao
 interface ShoppingDao {
-    @Query("SELECT * FROM shopping_items ORDER BY checked, category, name")
+    @Query("SELECT * FROM shopping_items ORDER BY checked, category, name COLLATE NOCASE")
     fun observeAll(): Flow<List<ShoppingItemEntity>>
+
+    @Query("SELECT * FROM shopping_items WHERE checked = 0 ORDER BY category, name COLLATE NOCASE")
+    suspend fun getOpen(): List<ShoppingItemEntity>
+
+    @Query("SELECT * FROM shopping_items WHERE checked = 0 AND name = :name COLLATE NOCASE")
+    suspend fun findOpenByName(name: String): List<ShoppingItemEntity>
 
     @Upsert
     suspend fun upsert(item: ShoppingItemEntity): Long
+
+    @Delete
+    suspend fun delete(item: ShoppingItemEntity)
 
     @Query("DELETE FROM shopping_items WHERE checked = 1")
     suspend fun deleteChecked()
@@ -155,8 +213,23 @@ interface ShoppingDao {
     @Insert
     suspend fun insertQuickItems(items: List<QuickItemEntity>)
 
+    @Insert
+    suspend fun insertQuickItem(item: QuickItemEntity): Long
+
+    @Delete
+    suspend fun deleteQuickItem(item: QuickItemEntity)
+
     @Query("SELECT COUNT(*) FROM quick_items")
     suspend fun quickItemCount(): Int
+
+    @Query("SELECT * FROM item_history WHERE name LIKE :prefix || '%' ORDER BY useCount DESC, lastUsed DESC LIMIT 8")
+    suspend fun suggestions(prefix: String): List<ItemHistoryEntity>
+
+    @Query("SELECT * FROM item_history WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun history(name: String): ItemHistoryEntity?
+
+    @Upsert
+    suspend fun upsertHistory(item: ItemHistoryEntity)
 }
 
 @Dao
@@ -176,11 +249,17 @@ interface NoteDao {
     @Query("SELECT * FROM todos WHERE done = 0 OR doneAt > :since ORDER BY done, createdAt")
     fun observeTodos(since: Long): Flow<List<TodoEntity>>
 
+    @Query("SELECT * FROM todos ORDER BY done, createdAt")
+    fun observeAllTodos(): Flow<List<TodoEntity>>
+
     @Upsert
     suspend fun upsertTodo(todo: TodoEntity): Long
 
     @Delete
     suspend fun deleteTodo(todo: TodoEntity)
+
+    @Query("DELETE FROM todos WHERE done = 1")
+    suspend fun deleteDoneTodos()
 }
 
 @Dao
@@ -195,6 +274,32 @@ interface CalendarDao {
 
     @Upsert
     suspend fun upsert(event: CalendarEventEntity): Long
+
+    @Query("SELECT * FROM calendar_events WHERE localUid = :uid")
+    suspend fun getByUid(uid: String): List<CalendarEventEntity>
+
+    @Query("SELECT * FROM calendar_events WHERE syncStatus != 'OK'")
+    suspend fun getPending(): List<CalendarEventEntity>
+
+    @Query("SELECT * FROM calendar_events WHERE googleCalendarId = :calendarId AND googleEventId = :eventId LIMIT 1")
+    suspend fun getByGoogleId(calendarId: String, eventId: String): CalendarEventEntity?
+
+    @Query("DELETE FROM calendar_events WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    /** Fjerner synkroniserede Google-begivenheder i et tidsrum, før de hentes på ny. */
+    @Query(
+        """DELETE FROM calendar_events WHERE googleCalendarId = :calendarId AND syncStatus = 'OK'
+           AND startMillis < :toMillis AND endMillis > :fromMillis"""
+    )
+    suspend fun deleteSyncedInRange(calendarId: String, fromMillis: Long, toMillis: Long)
+
+    /** Fjerner begivenheder fra kalendere, der ikke længere er valgt. */
+    @Query("DELETE FROM calendar_events WHERE googleCalendarId IS NOT NULL AND googleCalendarId NOT IN (:keep) AND syncStatus = 'OK'")
+    suspend fun deleteNotInCalendars(keep: List<String>)
+
+    @Query("DELETE FROM calendar_events WHERE googleCalendarId IS NOT NULL AND syncStatus = 'OK'")
+    suspend fun deleteAllSynced()
 }
 
 @Dao
@@ -208,5 +313,5 @@ interface MaintenanceDao {
     @Query("DELETE FROM meal_plan") suspend fun clearMealPlan()
     @Query("DELETE FROM sticky_notes") suspend fun clearNotes()
     @Query("DELETE FROM todos") suspend fun clearTodos()
-    @Query("DELETE FROM calendar_events WHERE googleEventId IS NULL") suspend fun clearLocalEvents()
+    @Query("DELETE FROM calendar_events WHERE googleEventId IS NULL AND googleCalendarId IS NULL") suspend fun clearLocalEvents()
 }

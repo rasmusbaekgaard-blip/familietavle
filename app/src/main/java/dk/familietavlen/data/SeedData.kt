@@ -12,6 +12,17 @@ object SeedData {
 
     /** Standardindhold der altid skal findes (faste varer-knapper). */
     suspend fun sikrStandardData(db: FamilieDatabase) {
+        val opskrifter = db.recipeDao()
+        if (opskrifter.builtInCount() == 0) {
+            db.withTransaction {
+                Opskrifter.alle.forEach { o ->
+                    val id = opskrifter.insert(
+                        RecipeEntity(name = o.navn, baseServings = 4, minutes = o.minutter, steps = o.trin.joinToString("\n"), builtIn = true)
+                    )
+                    opskrifter.insertIngredients(o.ingredienser.map { it.copy(recipeId = id) })
+                }
+            }
+        }
         val shop = db.shoppingDao()
         if (shop.quickItemCount() == 0) {
             val varer = listOf(

@@ -49,8 +49,7 @@ import dk.familietavlen.data.Indstillinger
 import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.data.SeedData
 import dk.familietavlen.sikkerhed.LocalKiosk
-import dk.familietavlen.sikkerhed.PinResultat
-import dk.familietavlen.sikkerhed.PinTastatur
+import dk.familietavlen.sikkerhed.NyPinDialog
 import dk.familietavlen.ui.familie.FamilieListe
 import dk.familietavlen.ui.komponenter.SektionsTitel
 import dk.familietavlen.ui.tema.Tavle
@@ -113,6 +112,9 @@ fun IndstillingerSkaerm(
                 paaGem = { p -> scope.launch { container.db.profileDao().upsert(p) } },
                 paaSlet = { p -> scope.launch { container.db.profileDao().delete(p) } },
             )
+            GoogleSektion(container, indstillinger)
+            MailSektion(container, indstillinger)
+            BackupSektion(container, indstillinger)
         }
 
         // ---------- Højre kolonne: fuld skærm, skærm, PIN, data ----------
@@ -177,12 +179,8 @@ fun IndstillingerSkaerm(
                         onCheckedChange = { on -> scope.launch { container.settings.saetHoldTaendt(on) } },
                     )
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "Natdæmpning kommer i fase 2.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.height(16.dp))
+                NatSektion(container, indstillinger)
             }
 
             IndstillingsKort("Voksen-PIN") {
@@ -228,7 +226,7 @@ fun IndstillingerSkaerm(
     }
 
     if (visNyPin) {
-        NyPinDialog(container, paaLuk = { visNyPin = false })
+        NyPinDialog(container.pin, paaLuk = { visNyPin = false })
     }
     if (bekraeftEksempel) {
         AlertDialog(
@@ -290,38 +288,5 @@ private fun StatusRaekke(ok: Boolean, tekst: String, knap: @Composable () -> Uni
         Spacer(Modifier.width(12.dp))
         Text(tekst, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         knap()
-    }
-}
-
-@Composable
-private fun NyPinDialog(container: AppContainer, paaLuk: () -> Unit) {
-    var foersteKode by remember { mutableStateOf<String?>(null) }
-    Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            PinTastatur(
-                titel = if (foersteKode == null) "Ny voksen-PIN" else "Tast den nye kode igen",
-                undertitel = "4-6 cifre",
-                tjek = { kode ->
-                    val foerste = foersteKode
-                    when {
-                        foerste == null -> {
-                            foersteKode = kode
-                            PinResultat.Besked("Tast den samme kode igen")
-                        }
-                        foerste == kode -> {
-                            container.pin.opretPin(kode)
-                            PinResultat.Korrekt
-                        }
-                        else -> {
-                            foersteKode = null
-                            PinResultat.Besked("Koderne var forskellige – prøv igen")
-                        }
-                    }
-                },
-                paaKorrekt = paaLuk,
-                paaAnnuller = paaLuk,
-                modifier = Modifier.padding(28.dp),
-            )
-        }
     }
 }

@@ -58,6 +58,7 @@ import dk.familietavlen.data.MealWithName
 import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.data.StickyNoteEntity
 import dk.familietavlen.data.TodoEntity
+import dk.familietavlen.ui.kalender.begivenhedsFarve
 import dk.familietavlen.ui.komponenter.Prik
 import dk.familietavlen.ui.komponenter.ProfilAvatar
 import dk.familietavlen.ui.komponenter.TavleKort
@@ -164,20 +165,21 @@ private fun TopBjaelke(nu: LocalDateTime, aktivProfil: ProfileEntity?) {
 @Composable
 private fun KalenderKort(vm: HjemViewModel, nu: LocalDateTime, modifier: Modifier) {
     val begivenheder by vm.begivenheder.collectAsStateWithLifecycle()
+    val profiler by vm.alleProfiler.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
     val nuMs = remember(nu) { nu.atZone(zone).toInstant().toEpochMilli() }
 
     TavleKort("Kalender i dag", Icons.Filled.CalendarMonth, Tavle.blaa, modifier) {
         if (begivenheder.isEmpty()) TomTekst("Ingen aftaler i dag")
-        begivenheder.forEach { b -> BegivenhedRaekke(b, zone, ovre = !b.allDay && b.endMillis <= nuMs) }
+        begivenheder.forEach { b -> BegivenhedRaekke(b, begivenhedsFarve(b, profiler), zone, ovre = !b.allDay && b.endMillis <= nuMs) }
     }
 }
 
 @Composable
-private fun BegivenhedRaekke(b: CalendarEventEntity, zone: ZoneId, ovre: Boolean) {
+private fun BegivenhedRaekke(b: CalendarEventEntity, farve: Color, zone: ZoneId, ovre: Boolean) {
     val alfa = if (ovre) 0.45f else 1f
     Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Prik((b.colorArgb?.somFarve() ?: Tavle.blaa).copy(alpha = alfa), 16.dp)
+        Prik(farve.copy(alpha = alfa), 16.dp)
         Spacer(Modifier.width(12.dp))
         Column {
             val tid = if (b.allDay) "Hele dagen" else {

@@ -48,6 +48,16 @@ class PinVagt(private val pin: PinManager) {
     var aktivAnmodning by mutableStateOf<Anmodning?>(null)
         private set
 
+    /** Sættes når nogen trykker "Glemt koden?". */
+    var visGlemt by mutableStateOf(false)
+
+    fun glemt() {
+        val a = aktivAnmodning
+        aktivAnmodning = null
+        a?.annuller?.invoke()
+        visGlemt = true
+    }
+
     class Anmodning(val formaal: String, val handling: () -> Unit, val annuller: () -> Unit)
 
     /** Kører [handling] med det samme, hvis appen er låst op – ellers vises PIN-tastaturet. */
@@ -79,6 +89,7 @@ fun PinVagtDialog(vagt: PinVagt, pin: PinManager) {
         paaAnnuller = { vagt.afslut(false) },
         tjek = { kode -> pin.tjek(kode) },
         paaKorrekt = { vagt.afslut(true) },
+        paaGlemt = { vagt.glemt() },
     )
 }
 
@@ -89,6 +100,7 @@ fun PinTastaturDialog(
     paaAnnuller: () -> Unit,
     tjek: suspend (String) -> PinResultat,
     paaKorrekt: () -> Unit,
+    paaGlemt: (() -> Unit)? = null,
 ) {
     Dialog(
         onDismissRequest = paaAnnuller,
@@ -104,6 +116,7 @@ fun PinTastaturDialog(
                 tjek = tjek,
                 paaKorrekt = paaKorrekt,
                 paaAnnuller = paaAnnuller,
+                paaGlemt = paaGlemt,
                 modifier = Modifier.padding(28.dp),
             )
         }
@@ -120,6 +133,7 @@ fun PinTastatur(
     paaAnnuller: (() -> Unit)?,
     modifier: Modifier = Modifier,
     maksLaengde: Int = 6,
+    paaGlemt: (() -> Unit)? = null,
 ) {
     var kode by remember { mutableStateOf("") }
     var besked by remember { mutableStateOf<String?>(null) }
@@ -201,6 +215,9 @@ fun PinTastatur(
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = paaAnnuller) { Text("Annuller") }
             }
+            if (paaGlemt != null) {
+                TextButton(onClick = paaGlemt) { Text("Glemt koden?") }
+            }
         }
 
         Spacer(Modifier.width(24.dp))
@@ -234,6 +251,41 @@ fun PinTastatur(
                     }
                 }
             }
+        }
+    }
+}
+
+
+/** Opret en ny PIN (tastes to gange). */
+@Composable
+fun NyPinDialog(pin: PinManager, paaLuk: () -> Unit) {
+    var foersteKode by remember { mutableStateOf<String?>(null) }
+    Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            PinTastatur(
+                titel = if (foersteKode == null) "Ny voksen-PIN" else "Tast den nye kode igen",
+                undertitel = "4-6 cifre",
+                tjek = { kode ->
+                    val foerste = foersteKode
+                    when {
+                        foerste == null -> {
+                            foersteKode = kode
+                            PinResultat.Besked("Tast den samme kode igen")
+                        }
+                        foerste == kode -> {
+                            pin.opretPin(kode)
+                            PinResultat.Korrekt
+                        }
+                        else -> {
+                            foersteKode = null
+                            PinResultat.Besked("Koderne var forskellige – prøv igen")
+                        }
+                    }
+                },
+                paaKorrekt = paaLuk,
+                paaAnnuller = paaLuk,
+                modifier = Modifier.padding(28.dp),
+            )
         }
     }
 }
