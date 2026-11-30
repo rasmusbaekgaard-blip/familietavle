@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -107,7 +109,7 @@ fun HjemSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            NoteStrimmel(vm, Modifier.fillMaxWidth().height(160.dp))
+            NoteStrimmel(vm, Modifier.fillMaxWidth().height(140.dp))
         } else {
             // Weekend: ingen skole og børnehave – de andre kort får mere plads.
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = mellemrum) {
@@ -171,14 +173,15 @@ private fun KalenderKort(vm: HjemViewModel, nu: LocalDateTime, modifier: Modifie
 
     TavleKort("Kalender i dag", Icons.Filled.CalendarMonth, Tavle.blaa, modifier) {
         if (begivenheder.isEmpty()) TomTekst("Ingen aftaler i dag")
-        begivenheder.forEach { b -> BegivenhedRaekke(b, begivenhedsFarve(b, profiler), zone, ovre = !b.allDay && b.endMillis <= nuMs) }
+        val (overstaaet, kommende) = begivenheder.partition { !it.allDay && it.endMillis <= nuMs }
+        (kommende + overstaaet).forEach { b -> BegivenhedRaekke(b, begivenhedsFarve(b, profiler), zone, ovre = b in overstaaet) }
     }
 }
 
 @Composable
 private fun BegivenhedRaekke(b: CalendarEventEntity, farve: Color, zone: ZoneId, ovre: Boolean) {
     val alfa = if (ovre) 0.45f else 1f
-    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Prik(farve.copy(alpha = alfa), 16.dp)
         Spacer(Modifier.width(12.dp))
         Column {
@@ -261,9 +264,9 @@ private fun SkoleKort(vm: HjemViewModel, nu: LocalDateTime, modifier: Modifier) 
                             if (igang) t.colorArgb.somFarve().copy(alpha = 0.18f) else Color.Transparent,
                             RoundedCornerShape(8.dp),
                         )
-                        .padding(vertical = 3.dp, horizontal = 4.dp),
+                        .padding(vertical = 1.dp, horizontal = 4.dp),
                 ) {
-                    Box(Modifier.size(width = 6.dp, height = 26.dp).background(t.colorArgb.somFarve(), RoundedCornerShape(3.dp)))
+                    Box(Modifier.size(width = 6.dp, height = 24.dp).background(t.colorArgb.somFarve(), RoundedCornerShape(3.dp)))
                     Spacer(Modifier.width(10.dp))
                     val alfa = if (ovre) 0.45f else 1f
                     Text(
@@ -309,6 +312,7 @@ private fun BoernehaveKort(vm: HjemViewModel, modifier: Modifier) {
 
 // ---------- Pligter ----------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PligterKort(vm: HjemViewModel, modifier: Modifier) {
     val pligter by vm.pligter.collectAsStateWithLifecycle()
@@ -322,29 +326,32 @@ private fun PligterKort(vm: HjemViewModel, modifier: Modifier) {
                 Text(bp.barn.name, style = MaterialTheme.typography.titleMedium, color = bp.barn.colorArgb.somFarve(), modifier = Modifier.weight(1f))
                 Text("⭐ ${bp.stjernerIDag}", style = MaterialTheme.typography.titleMedium)
             }
-            bp.pligter.forEach { p ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clickable { vm.skiftPligt(p) },
-                ) {
-                    Text(p.pligt.icon, fontSize = 26.sp, modifier = Modifier.width(40.dp))
-                    Text(
-                        p.pligt.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textDecoration = if (p.udfoert) TextDecoration.LineThrough else null,
-                        color = if (p.udfoert) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Checkbox(
-                        checked = p.udfoert,
-                        onCheckedChange = { vm.skiftPligt(p) },
-                        colors = CheckboxDefaults.colors(checkedColor = bp.barn.colorArgb.somFarve()),
-                    )
-                }
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                bp.pligter.forEach { p -> PligtKnap(p, bp.barn.colorArgb.somFarve()) { vm.skiftPligt(p) } }
             }
+        }
+    }
+}
+
+/** Kompakt pligt-knap: tryk for at krydse af. */
+@Composable
+private fun PligtKnap(p: PligtIDag, farve: Color, paaTryk: () -> Unit) {
+    Surface(
+        onClick = paaTryk,
+        shape = RoundedCornerShape(14.dp),
+        color = if (p.udfoert) farve.copy(alpha = 0.30f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.heightIn(min = 52.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (p.udfoert) "✅" else p.pligt.icon, fontSize = 22.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                p.pligt.title,
+                style = MaterialTheme.typography.bodyLarge,
+                textDecoration = if (p.udfoert) TextDecoration.LineThrough else null,
+                color = if (p.udfoert) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
@@ -432,7 +439,7 @@ private fun NoteStrimmel(vm: HjemViewModel, modifier: Modifier) {
     }
     LazyRow(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         items(noter, key = { it.id }) { n ->
-            StickyNote(n, profiler.firstOrNull { it.id == n.authorProfileId }, Modifier.width(300.dp).fillMaxHeight(), maksLinjer = 3)
+            StickyNote(n, profiler.firstOrNull { it.id == n.authorProfileId }, Modifier.width(300.dp).fillMaxHeight(), maksLinjer = 2)
         }
     }
 }

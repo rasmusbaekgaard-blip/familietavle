@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dk.familietavlen.data.ProfileEntity
@@ -129,24 +130,86 @@ fun TidKnap(minutter: Int, paaValgt: (Int) -> Unit, modifier: Modifier = Modifie
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Tidsvælger med store knapper: timer til venstre, minutter (i 5-minutters spring) til højre. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TidDialog(minutter: Int, paaLuk: () -> Unit, paaValgt: (Int) -> Unit) {
-    val state = rememberTimePickerState(initialHour = (minutter / 60) % 24, initialMinute = minutter % 60, is24Hour = true)
-    AlertDialog(
+    var time by remember { mutableStateOf((minutter / 60) % 24) }
+    var minut by remember { mutableStateOf(((minutter % 60) / 5) * 5) }
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = paaLuk,
-        title = { Text("Vælg tidspunkt") },
-        text = { TimePicker(state = state) },
-        confirmButton = { Button(onClick = { paaValgt(state.hour * 60 + state.minute) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = paaLuk) { Text("Annuller") } },
-    )
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.material3.Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            androidx.compose.foundation.layout.Column(Modifier.padding(24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Vælg tidspunkt", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.width(24.dp))
+                    Text(
+                        String.format(DANSK, "%02d:%02d", time, minut),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Row {
+                    androidx.compose.foundation.layout.Column {
+                        Text("Time", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        for (raekke in 0 until 4) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 3.dp)) {
+                                for (kol in 0 until 6) {
+                                    val t = raekke * 6 + kol
+                                    TalKnap(String.format(DANSK, "%02d", t), t == time) { time = t }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(28.dp))
+                    androidx.compose.foundation.layout.Column {
+                        Text("Minut", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        for (raekke in 0 until 4) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 3.dp)) {
+                                for (kol in 0 until 3) {
+                                    val m = (raekke * 3 + kol) * 5
+                                    TalKnap(String.format(DANSK, "%02d", m), m == minut) { minut = m }
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TextButton(onClick = paaLuk) { Text("Annuller") }
+                    Button(onClick = { paaValgt(time * 60 + minut) }) { Text("OK") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TalKnap(tekst: String, valgt: Boolean, paaTryk: () -> Unit) {
+    androidx.compose.material3.Surface(
+        onClick = paaTryk,
+        shape = RoundedCornerShape(12.dp),
+        color = if (valgt) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        contentColor = if (valgt) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.size(width = 64.dp, height = 52.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text(tekst, style = MaterialTheme.typography.titleMedium) }
+    }
 }
 
 /** Knap der viser en dato og åbner en kalender til at vælge en ny. */
 @Composable
 fun DatoKnap(dato: LocalDate, paaValgt: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     var aaben by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { aaben = true }, modifier = modifier) {
+    OutlinedButton(onClick = { aaben = true }, modifier = modifier.testTag("dato_knap")) {
         Text(dato.format(KORT_DATO).storForbogstav(), style = MaterialTheme.typography.titleMedium)
     }
     if (aaben) {

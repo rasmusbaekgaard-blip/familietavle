@@ -154,7 +154,8 @@ class SkaermTest {
             fane("HJEM")
             Thread.sleep(1500)
             foto("forside")
-            runCatching { compose.onNodeWithText("Red seng").performClick() }
+            compose.onAllNodesWithText("Red seng").onFirst().performClick()
+            Thread.sleep(800)
             foto("forside_pligt_krydset")
         }
 
@@ -172,6 +173,11 @@ class SkaermTest {
             compose.onAllNodesWithText("16:00").onFirst().performClick()
             Thread.sleep(800)
             foto("tidsvaelger")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            Thread.sleep(500)
+            compose.onAllNodesWithTag("dato_knap").onFirst().performClick()
+            Thread.sleep(800)
+            foto("datovaelger")
             compose.onAllNodesWithText("Annuller").onLast().performClick()
             Thread.sleep(500)
             compose.onAllNodesWithText("Annuller").onLast().performClick()
@@ -210,7 +216,9 @@ class SkaermTest {
         trin("opskrifter") {
             fane("OPSKRIFTER")
             foto("opskrifter")
-            compose.onNodeWithText("Lasagne").performClick()
+            compose.onNodeWithText("Søg").performTextInput("Lasagne")
+            Thread.sleep(600)
+            compose.onAllNodesWithText("Lasagne").onFirst().performClick()
             foto("opskrift_lasagne")
         }
 
@@ -243,7 +251,9 @@ class SkaermTest {
         trin("natdaempning") {
             runBlocking { app.container.settings.saetNatTider(0, 24 * 60 - 1) }
             // Natskærmen kommer først, når ingen har rørt tavlen i 2 minutter.
-            Thread.sleep(135_000)
+            Thread.sleep(125_000)
+            compose.mainClock.advanceTimeBy(12_000)
+            Thread.sleep(1_000)
             foto("nat")
             runBlocking { app.container.settings.saetNatTider(22 * 60, 6 * 60) }
         }
