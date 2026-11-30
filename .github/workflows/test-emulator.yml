@@ -54,7 +54,8 @@ jobs:
             adb logcat -c
             adb shell am instrument -w -e class dk.familietavlen.SkaermTest dk.familietavlen.test/androidx.test.runner.AndroidJUnitRunner | tee ud-test.txt || true
             mkdir -p skaermbilleder
-            adb pull /sdcard/Android/data/dk.familietavlen/files/skaermbilleder/. skaermbilleder/ || true
+            adb exec-out run-as dk.familietavlen tar -cf - files/skaermbilleder > sb.tar || true
+            tar -xf sb.tar -C skaermbilleder --strip-components=2 || true
             adb shell wm density 213
             adb shell am force-stop dk.familietavlen
             adb shell am start -n dk.familietavlen/.MainActivity

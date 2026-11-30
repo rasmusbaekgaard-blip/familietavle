@@ -2,7 +2,9 @@ package dk.familietavlen
 
 import android.graphics.Bitmap
 import android.util.Log
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -34,7 +36,7 @@ class SkaermTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val app get() = instr.targetContext.applicationContext as FamilieApp
     private val mappe: File by lazy {
-        File(instr.targetContext.getExternalFilesDir(null), "skaermbilleder").apply { deleteRecursively(); mkdirs() }
+        File(instr.targetContext.filesDir, "skaermbilleder").apply { deleteRecursively(); mkdirs() }
     }
     private val rapport = StringBuilder()
     private var nr = 1
@@ -59,6 +61,7 @@ class SkaermTest {
             Log.e("SkaermTest", "Trin fejlede: $navn", t)
             rapport.append("FEJL ").append(navn).append(": ").append(t.toString().take(400)).append('\n')
             foto("FEJL_$navn")
+            runCatching { compose.onAllNodes(isRoot()).printToLog("TRAE", maxDepth = Int.MAX_VALUE) }
             // Luk eventuelle åbne dialoger
             repeat(2) { runCatching { compose.onAllNodesWithText("Annuller").onLast().performClick() } }
         }
