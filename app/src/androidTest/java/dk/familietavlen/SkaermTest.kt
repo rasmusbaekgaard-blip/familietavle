@@ -23,6 +23,7 @@ import androidx.compose.ui.test.click
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -313,7 +314,7 @@ class SkaermTest {
             compose.onNodeWithTag("alarm_afvis").performClick()
             compose.waitUntil(5_000) { !harTag("alarm_afvis") }
             Thread.sleep(500)
-            val n1 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id1 }
+            val n1 = runBlocking { dao.observeNotes().first() }.firstOrNull { it.id == id1 }
             check(n1 != null && n1.alarmAt == null) { "Noten skulle blive stående uden alarm: $n1" }
             // 2) Afvis med "slet efter alarm": noten slettes.
             val id2 = ny("Alarm slettes", true)
@@ -321,7 +322,7 @@ class SkaermTest {
             compose.onNodeWithTag("alarm_afvis").performClick()
             compose.waitUntil(5_000) { !harTag("alarm_afvis") }
             Thread.sleep(500)
-            val n2 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id2 }
+            val n2 = runBlocking { dao.observeNotes().first() }.firstOrNull { it.id == id2 }
             check(n2 == null) { "Noten skulle være slettet efter alarmen" }
             // 3) En overset alarm (mere end 2 min gammel) ringer ikke, men noten bliver.
             val id3 = runBlocking {
@@ -334,7 +335,7 @@ class SkaermTest {
             Thread.sleep(2_000)
             compose.mainClock.advanceTimeBy(3_000)
             check(!harTag("alarm_afvis")) { "En gammel alarm må ikke ringe" }
-            val n3 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id3 }
+            val n3 = runBlocking { dao.observeNotes().first() }.firstOrNull { it.id == id3 }
             check(n3 != null && n3.alarmAt == null) { "Gammel alarm skulle stoppes og noten blive: $n3" }
             foto("noter_efter_alarm")
         }
