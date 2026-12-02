@@ -57,7 +57,7 @@ class Aktivitet(private val pin: PinManager) {
         if (nu < vaagenTil) 0L else (nu - sidst).coerceAtLeast(0L)
 }
 
-/** Lægges på dialogers yderste flade, så berøringer i dialogen også tæller som brug. */
+/** Lægges på dialogers yderste flade, så berøringer i dialogen også tæller som brug, og tryk ved siden af tekstfelter lukker tastaturet. */
 fun Modifier.markerAktivitet(): Modifier = composed {
     val aktivitet = LocalContext.current.container.aktivitet
     pointerInput(Unit) {
@@ -67,5 +67,5 @@ fun Modifier.markerAktivitet(): Modifier = composed {
                 aktivitet.roert()
             }
         }
-    }
+    }.skjulTastaturVedTryk()
 }

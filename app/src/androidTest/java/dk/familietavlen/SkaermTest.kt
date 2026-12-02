@@ -83,6 +83,21 @@ class SkaermTest {
         compose.waitUntil(ms) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun tastaturVises(): Boolean {
+        val fd = instr.uiAutomation.executeShellCommand("dumpsys input_method")
+        val tekst = android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).bufferedReader().use { it.readText() }
+        return tekst.contains("mInputShown=true")
+    }
+
+    private fun ventTastatur(vises: Boolean, ms: Long = 6_000) {
+        val slut = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < slut) {
+            if (tastaturVises() == vises) return
+            Thread.sleep(300)
+        }
+        error(if (vises) "Tastaturet kom ikke frem" else "Tastaturet forsvandt ikke")
+    }
+
     private fun harTag(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
     private fun tastPin(kode: String = "1234") {
@@ -320,6 +335,43 @@ class SkaermTest {
             Thread.sleep(600)
             foto("noter_ny")
             compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
+        trin("tastatur") {
+            fane("NOTER")
+            // 1) Knappen "Skjul tastatur" i hovedvinduet.
+            compose.onAllNodesWithText("Tilføj punkt …").onFirst().performTouchInput { click() }
+            ventTastatur(true)
+            Thread.sleep(800)
+            check(harTag("skjul_tastatur")) { "Knappen 'Skjul tastatur' skulle vises" }
+            foto("tastatur_med_knap")
+            compose.onNodeWithTag("skjul_tastatur").performClick()
+            ventTastatur(false)
+            // 2) Tryk på tom plads i hovedvinduet.
+            compose.onAllNodesWithText("Tilføj punkt …").onFirst().performTouchInput { click() }
+            ventTastatur(true)
+            compose.onNodeWithText("Huskeliste").performTouchInput { click() }
+            ventTastatur(false)
+            // 3) Tryk ved siden af tekstfeltet i en dialog.
+            compose.onNodeWithText("Ny note").performClick()
+            vent("Ny sticky note")
+            compose.onAllNodes(hasSetTextAction()).onLast().performTouchInput { click() }
+            ventTastatur(true)
+            compose.onNodeWithText("Ny sticky note").performTouchInput { click() }
+            ventTastatur(false)
+            check(compose.onAllNodesWithText("Ny sticky note").fetchSemanticsNodes().isNotEmpty()) { "Dialogen skulle blive stående" }
+            // 4) Tryk i tekstfeltet igen må ikke lukke tastaturet.
+            compose.onAllNodes(hasSetTextAction()).onLast().performTouchInput { click() }
+            ventTastatur(true)
+            compose.onAllNodes(hasSetTextAction()).onLast().performTouchInput { click() }
+            Thread.sleep(1_000)
+            check(tastaturVises()) { "Tryk i tekstfeltet lukkede tastaturet" }
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            // 5) Skift af fane lukker tastaturet.
+            compose.onAllNodesWithText("Tilføj punkt …").onFirst().performTouchInput { click() }
+            ventTastatur(true)
+            fane("INDKOEB")
+            ventTastatur(false)
         }
 
         trin("note_alarm") {

@@ -53,6 +53,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dk.familietavlen.sikkerhed.SkjulTastaturKnap
+import dk.familietavlen.sikkerhed.skjulTastaturVedTryk
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.foundation.layout.PaddingValues
@@ -122,13 +126,14 @@ fun FamilieAppRod(container: AppContainer, vagt: PinVagt) {
     val indstillinger by container.settings.indstillinger
         .collectAsStateWithLifecycle<Indstillinger?>(initialValue = null)
 
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().skjulTastaturVedTryk()) {
         val s = indstillinger
         when {
             s == null -> Box(Modifier.fillMaxSize()) // indlæser
             !s.opstartFaerdig -> OpstartGuide(container)
             else -> HovedSkaerm(container, s, vagt)
         }
+        SkjulTastaturKnap()
         PinVagtDialog(vagt, container.pin)
         if (s != null && s.opstartFaerdig) {
             dk.familietavlen.ui.noter.NoteAlarmVagt(container)
@@ -150,6 +155,8 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
     var nuMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val fokusStyring = LocalFocusManager.current
+    val tastaturStyring = LocalSoftwareKeyboardController.current
     val profiler by container.db.profileDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val aktivProfil = profiler.firstOrNull { it.id == indstillinger.aktivProfilId } ?: profiler.firstOrNull()
 
@@ -166,6 +173,8 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
             if (imm?.isAcceptingText == true && nuMs - aktivitet.sidstTryk < 10 * 60_000L) aktivitet.aktivUdenTryk()
             if (aktivitet.inaktivMs(nuMs) > TILBAGE_TIL_HJEM_MS) {
                 if (fane != Fane.HJEM) fane = Fane.HJEM
+                fokusStyring.clearFocus(force = true)
+                tastaturStyring?.hide()
                 // Luk et åbent PIN-tastatur og lås igen.
                 if (vagt.aktivAnmodning != null) vagt.afslut(false)
                 container.pin.laas()
@@ -188,6 +197,12 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
     val natAktiv = indstillinger.natdaempning &&
         erNat(minut, indstillinger.natStart, indstillinger.natSlut) &&
         aktivitet.inaktivMs(nuMs) > VAAGEN_OM_NATTEN_MS
+
+    // Tastaturet lukkes, når man skifter fane eller tavlen går hjem.
+    LaunchedEffect(fane) {
+        fokusStyring.clearFocus(force = true)
+        tastaturStyring?.hide()
+    }
 
     // Voksen-koden gælder kun, til tavlen er tilbage på forsiden.
     val laastOpTil by container.pin.laastOpTil.collectAsStateWithLifecycle()
