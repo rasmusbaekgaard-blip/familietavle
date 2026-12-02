@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -291,6 +293,7 @@ class SkaermTest {
             compose.onNodeWithText("Ny note").performClick()
             vent("Ny sticky note")
             Thread.sleep(70_000)
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTouchInput { click() }
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Test")
             Thread.sleep(70_000)
             compose.mainClock.advanceTimeBy(12_000)
