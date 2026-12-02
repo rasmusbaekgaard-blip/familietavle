@@ -1,5 +1,6 @@
 package dk.familietavlen.sikkerhed
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,7 +110,7 @@ fun PinTastaturDialog(
         onDismissRequest = paaAnnuller,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
+        Surface(modifier = Modifier.markerAktivitet(), 
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -264,7 +265,7 @@ fun PinTastatur(
 fun NyPinDialog(pin: PinManager, paaLuk: () -> Unit) {
     var foersteKode by remember { mutableStateOf<String?>(null) }
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Surface(modifier = Modifier.markerAktivitet(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             PinTastatur(
                 titel = if (foersteKode == null) "Ny voksen-PIN" else "Tast den nye kode igen",
                 undertitel = "4-6 cifre",

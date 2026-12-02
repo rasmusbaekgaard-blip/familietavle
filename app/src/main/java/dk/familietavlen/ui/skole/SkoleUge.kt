@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.skole
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -229,7 +230,7 @@ private fun DagSkemaDialog(
     var naesteId by remember { mutableStateOf(-1000L) }
 
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(860.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().width(860.dp)) {
             Row(Modifier.padding(28.dp)) {
                 Column(Modifier.weight(1f).heightIn(max = 560.dp)) {
                     Text("${barn.name} – ${UGEDAGE[ugedag - 1].lowercase()} ${dato.dayOfMonth}/${dato.monthValue}", style = MaterialTheme.typography.headlineSmall)

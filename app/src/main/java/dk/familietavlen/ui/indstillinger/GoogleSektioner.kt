@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.indstillinger
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -181,6 +182,7 @@ fun GoogleSektion(container: AppContainer, s: Indstillinger) {
 
     if (vaelgPerson) {
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { vaelgPerson = false },
             title = { Text("Hvem er Google-kontoen til?") },
             text = {
@@ -315,6 +317,7 @@ fun BackupSektion(container: AppContainer, s: Indstillinger) {
 
     filer?.let { liste ->
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { filer = null },
             title = { Text("Vælg backup") },
             text = {

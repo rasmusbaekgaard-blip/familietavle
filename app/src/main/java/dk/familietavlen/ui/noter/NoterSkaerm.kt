@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.noter
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -235,6 +236,7 @@ private fun NoteDialog(
     var forside by remember { mutableStateOf(start?.showOnHome ?: true) }
 
     AlertDialog(
+        modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaLuk,
         title = { Text(if (start == null) "Ny sticky note" else "Redigér note") },
         text = {

@@ -1,5 +1,6 @@
 package dk.familietavlen.ui
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
@@ -138,7 +139,7 @@ fun erNat(minut: Int, start: Int, slut: Int): Boolean =
 private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, vagt: PinVagt) {
     var fane by rememberSaveable { mutableStateOf(Fane.HJEM) }
     var visProfilvalg by remember { mutableStateOf(false) }
-    val sidstRoert = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val aktivitet = container.aktivitet
     var nuMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -149,11 +150,14 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
     BackHandler { fane = Fane.HJEM }
 
     // Ur til natdæmpning og "tilbage til forsiden".
+    val imm = remember { context.getSystemService(android.view.inputmethod.InputMethodManager::class.java) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(10_000)
             nuMs = System.currentTimeMillis()
-            if (nuMs - sidstRoert.longValue > TILBAGE_TIL_HJEM_MS) {
+            // Er der et tekstfelt i gang (tastaturet), tæller det som brug – dog højst 10 min efter sidste berøring.
+            if (imm?.isAcceptingText == true && nuMs - aktivitet.sidstTryk < 10 * 60_000L) aktivitet.aktivUdenTryk()
+            if (aktivitet.inaktivMs(nuMs) > TILBAGE_TIL_HJEM_MS) {
                 if (fane != Fane.HJEM) fane = Fane.HJEM
                 // Luk et åbent PIN-tastatur og lås igen.
                 if (vagt.aktivAnmodning != null) vagt.afslut(false)
@@ -176,7 +180,7 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
     val minut = nu.hour * 60 + nu.minute
     val natAktiv = indstillinger.natdaempning &&
         erNat(minut, indstillinger.natStart, indstillinger.natSlut) &&
-        nuMs - sidstRoert.longValue > VAAGEN_OM_NATTEN_MS
+        aktivitet.inaktivMs(nuMs) > VAAGEN_OM_NATTEN_MS
 
     // Skru lysstyrken ned om natten.
     LaunchedEffect(natAktiv) {
@@ -193,8 +197,8 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
-                        sidstRoert.longValue = System.currentTimeMillis()
-                        nuMs = sidstRoert.longValue
+                        aktivitet.roert()
+                        nuMs = aktivitet.sidst
                     }
                 }
             }
@@ -345,6 +349,7 @@ private fun GlemtPinDialog(container: AppContainer, s: Indstillinger, paaLuk: ()
     }
 
     AlertDialog(
+        modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaLuk,
         title = { Text("Glemt voksen-PIN") },
         text = {

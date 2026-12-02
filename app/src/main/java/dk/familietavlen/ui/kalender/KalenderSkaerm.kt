@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.kalender
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -358,7 +359,7 @@ private fun BegivenhedDialog(
         (heleDagen || tilDato.isAfter(fraDato) || tilMin > fraMin)
 
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(980.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().width(980.dp)) {
             Row(Modifier.padding(28.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Text(if (start == null) "Ny aftale" else "Redigér aftale", style = MaterialTheme.typography.headlineSmall)

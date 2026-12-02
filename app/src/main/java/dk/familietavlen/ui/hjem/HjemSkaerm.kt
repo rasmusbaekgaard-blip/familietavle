@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.hjem
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -409,6 +410,7 @@ private fun HuskRaekke(t: TodoEntity, forfatter: ProfileEntity?, paaSkift: () ->
 private fun TilfoejHuskDialog(paaLuk: () -> Unit, paaTilfoej: (String) -> Unit) {
     var tekst by remember { mutableStateOf("") }
     AlertDialog(
+        modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaLuk,
         title = { Text("Tilføj til huskelisten") },
         text = {

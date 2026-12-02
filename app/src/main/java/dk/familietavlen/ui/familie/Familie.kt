@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.familie
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,6 +109,7 @@ fun FamilieListe(
 
     sletter?.let { p ->
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { sletter = null },
             title = { Text("Slet ${p.name}?") },
             text = { Text("Profilen fjernes fra tavlen. Ting, ${p.name} har tilføjet, bliver liggende.") },
@@ -136,7 +138,7 @@ fun ProfilDialog(
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.width(820.dp),
+            modifier = Modifier.markerAktivitet().width(820.dp),
         ) {
             Row(Modifier.padding(28.dp)) {
                 // Venstre: navn, rolle, klasse
@@ -244,7 +246,7 @@ fun VaelgProfilDialog(
     paaLuk: () -> Unit,
 ) {
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Surface(modifier = Modifier.markerAktivitet(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Column(Modifier.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Hvem er du?", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(24.dp))

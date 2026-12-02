@@ -24,6 +24,7 @@ class AppContainer(context: Context, scope: CoroutineScope) {
     val db: FamilieDatabase = FamilieDatabase.create(context)
     val settings = SettingsRepository(context.familieDataStore)
     val pin = PinManager(context.familieDataStore)
+    val aktivitet = dk.familietavlen.sikkerhed.Aktivitet(pin)
     val google = GoogleKonto(context, settings)
     val sync = Synkronisering(db, settings, google, scope)
     val backup = Backup(context, db, settings, google)

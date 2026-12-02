@@ -65,8 +65,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        container.aktivitet.roert()
+    }
+
     override fun onResume() {
         super.onResume()
+        container.aktivitet.roert()
         skjulSystembjaelker()
         kiosk.opdater()
         if (kioskOenskes) kiosk.fastgoer()

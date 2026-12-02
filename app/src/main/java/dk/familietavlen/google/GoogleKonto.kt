@@ -27,6 +27,10 @@ class IkkeLoggetIndException(besked: String) : Exception(besked)
  */
 class GoogleKonto(private val context: Context, private val settings: SettingsRepository) {
 
+    /** Den person, et igangværende login er til. Ligger her, så den overlever skærmskift under login. */
+    @Volatile
+    var ventendeProfil: Long? = null
+
     companion object {
         val SCOPES = listOf(
             "https://www.googleapis.com/auth/calendar",

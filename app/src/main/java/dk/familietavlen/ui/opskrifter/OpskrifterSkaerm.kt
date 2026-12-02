@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.opskrifter
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -214,6 +215,7 @@ private fun OpskriftDetalje(
     if (vaelgDato) {
         var dato by remember { mutableStateOf(LocalDate.now()) }
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { vaelgDato = false },
             title = { Text("Sæt på madplanen") },
             text = {
@@ -258,7 +260,7 @@ private fun OpskriftEditor(container: AppContainer, start: RecipeEntity?, paaLuk
     }
 
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(1000.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().width(1000.dp)) {
             Column(Modifier.padding(28.dp)) {
                 Text(if (start == null) "Ny opskrift" else "Redigér opskrift", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))

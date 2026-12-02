@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.madplan
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -177,7 +178,7 @@ private fun VaelgRetDialog(
     var soeg by remember { mutableStateOf("") }
     val filtreret = opskrifter.filter { soeg.isBlank() || it.name.contains(soeg.trim(), ignoreCase = true) }
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(720.dp).heightIn(max = 640.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().width(720.dp).heightIn(max = 640.dp)) {
             Column(Modifier.padding(24.dp)) {
                 Text("Aftensmad – ${UGEDAGE[dato.dayOfWeek.value - 1].lowercase()}", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.height(12.dp))

@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.skole
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -188,6 +189,7 @@ fun GrundskemaSkole(container: AppContainer, barn: ProfileEntity) {
     huskDag?.let { dag ->
         var tekst by remember(dag) { mutableStateOf(husk.firstOrNull { it.weekday == dag }?.text.orEmpty()) }
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { huskDag = null },
             title = { Text("Husk – ${UGEDAGE[dag - 1].lowercase()}") },
             text = {
@@ -235,7 +237,7 @@ fun TimeDialog(
     var dage by remember { mutableStateOf(setOf(dag)) }
 
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(900.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().width(900.dp)) {
             Row(Modifier.padding(28.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Text(if (start == null) "Ny time" else "Redigér time", style = MaterialTheme.typography.headlineSmall)

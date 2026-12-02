@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.komponenter
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -140,7 +141,7 @@ fun TidDialog(minutter: Int, paaLuk: () -> Unit, paaValgt: (Int) -> Unit) {
         onDismissRequest = paaLuk,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        androidx.compose.material3.Surface(
+        androidx.compose.material3.Surface(modifier = Modifier.markerAktivitet(), 
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -222,6 +223,7 @@ fun DatoKnap(dato: LocalDate, paaValgt: (LocalDate) -> Unit, modifier: Modifier 
 fun DatoDialog(dato: LocalDate, paaLuk: () -> Unit, paaValgt: (LocalDate) -> Unit) {
     val state = rememberDatePickerState(initialSelectedDateMillis = dato.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     DatePickerDialog(
+        modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaLuk,
         confirmButton = {
             Button(onClick = {
@@ -239,6 +241,7 @@ fun DatoDialog(dato: LocalDate, paaLuk: () -> Unit, paaValgt: (LocalDate) -> Uni
 @Composable
 fun BekraeftDialog(titel: String, tekst: String, knap: String, paaJa: () -> Unit, paaNej: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaNej,
         title = { Text(titel) },
         text = { Text(tekst) },

@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.boernehave
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -143,6 +144,7 @@ private fun BoernehaveUge(container: AppContainer, barn: ProfileEntity, mandag: 
         val note = noter.firstOrNull { it.date == dato.toString() }
         var tekst by remember(dato) { mutableStateOf(note?.text ?: fast.firstOrNull { it.weekday == dato.dayOfWeek.value }?.text.orEmpty()) }
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { redigerDato = null },
             title = { Text("${barn.name} – ${UGEDAGE[dato.dayOfWeek.value - 1].lowercase()} ${dato.dayOfMonth}/${dato.monthValue}") },
             text = {

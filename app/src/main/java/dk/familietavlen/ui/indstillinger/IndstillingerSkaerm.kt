@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.indstillinger
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -96,7 +97,7 @@ fun IndstillingerSkaerm(
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
-                        container.pin.forlaengOplaasning()
+                        container.aktivitet.roert()
                     }
                 }
             }
@@ -113,7 +114,7 @@ fun IndstillingerSkaerm(
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(PointerEventPass.Initial)
-                        container.pin.forlaengOplaasning()
+                        container.aktivitet.roert()
                     }
                 }
             }
@@ -260,6 +261,7 @@ fun IndstillingerSkaerm(
     }
     if (bekraeftEksempel) {
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { bekraeftEksempel = false },
             title = { Text("Indlæs eksempeldata?") },
             text = { Text("Skemaer, pligter, madplan, noter og lokale aftaler på tavlen bliver erstattet af eksempler.") },
@@ -277,6 +279,7 @@ fun IndstillingerSkaerm(
     }
     if (bekraeftRyd) {
         AlertDialog(
+            modifier = Modifier.markerAktivitet(),
             onDismissRequest = { bekraeftRyd = false },
             title = { Text("Ryd tavlen?") },
             text = { Text("Skemaer, pligter, madplan, noter og lokale aftaler slettes. Familien og opskrifterne bliver liggende.") },

@@ -28,7 +28,9 @@ object GoogleHjaelp {
         val nye = mutableListOf<KalenderValg>()
         for (k in fraKonto) {
             val g = gamle[k.id]
-            if (g != null && g.konto != konto && (g.kanSkrive || !k.kanSkrive)) continue
+            // En kalender, der også ses via en anden konto (fx delt), bliver hos den konto der kan skrive –
+            // men kontoens egen hovedkalender hører altid til kontoen selv.
+            if (!k.primaer && g != null && g.konto != konto && (g.kanSkrive || !k.kanSkrive)) continue
             nye += KalenderValg(
                 id = k.id,
                 navn = k.navn,
@@ -36,7 +38,7 @@ object GoogleHjaelp {
                 vis = g?.vis ?: true,
                 skriv = (g?.skriv ?: (k.primaer && k.kanSkrive)) && k.kanSkrive,
                 kanSkrive = k.kanSkrive,
-                profilId = g?.profilId ?: if (k.primaer) profilId else null,
+                profilId = if (k.primaer) (profilId ?: g?.profilId) else g?.profilId,
                 konto = konto,
             )
         }
@@ -75,9 +77,11 @@ object GoogleHjaelp {
 fun rememberGoogleLogin(container: AppContainer, paaResultat: (email: String?, fejl: String?) -> Unit): (profilId: Long?) -> Unit {
     val scope = rememberCoroutineScope()
     val svar by rememberUpdatedState(paaResultat)
-    var profil by remember { mutableStateOf<Long?>(null) }
+    val aktivitet = container.aktivitet
 
     suspend fun faerdig(token: String?) {
+        val profil = container.google.ventendeProfil
+        aktivitet.slipVaagen()
         if (token == null) {
             svar(null, "Google gav ikke adgang")
             return
@@ -103,6 +107,7 @@ fun rememberGoogleLogin(container: AppContainer, paaResultat: (email: String?, f
                 }
             }
         } else {
+            aktivitet.slipVaagen()
             svar(null, "Login blev annulleret")
         }
     }
@@ -112,6 +117,7 @@ fun rememberGoogleLogin(container: AppContainer, paaResultat: (email: String?, f
             val res = container.google.autoriser(email)
             val pi = res.pendingIntent
             if (res.hasResolution() && pi != null) {
+                aktivitet.holdVaagen(10 * 60_000L)
                 samtykke.launch(IntentSenderRequest.Builder(pi.intentSender).build())
             } else {
                 faerdig(res.accessToken)
@@ -129,12 +135,15 @@ fun rememberGoogleLogin(container: AppContainer, paaResultat: (email: String?, f
         if (r.resultCode == Activity.RESULT_OK && navn != null) {
             scope.launch { autoriser(navn) }
         } else {
+            aktivitet.slipVaagen()
             svar(null, "Ingen konto valgt")
         }
     }
 
     return { profilId ->
-        profil = profilId
+        container.google.ventendeProfil = profilId
+        // Login foregår i andre vinduer (kontovælger, samtykke) – tavlen skal ikke springe til forsiden imens.
+        aktivitet.holdVaagen(10 * 60_000L)
         try {
             kontovaelger.launch(
                 AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null)

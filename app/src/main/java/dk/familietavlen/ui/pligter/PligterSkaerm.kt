@@ -1,5 +1,6 @@
 package dk.familietavlen.ui.pligter
 
+import dk.familietavlen.sikkerhed.markerAktivitet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,7 +242,7 @@ private fun PligtDialog(
     var stjerner by remember { mutableStateOf(start?.stars ?: 1) }
 
     Dialog(onDismissRequest = paaLuk, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.widthIn(max = 920.dp)) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.markerAktivitet().widthIn(max = 920.dp)) {
             Row(Modifier.padding(28.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     Text(if (start == null) "Ny pligt" else "Redigér pligt", style = MaterialTheme.typography.headlineSmall)
