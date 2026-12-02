@@ -1,0 +1,4 @@
+Physical size: 2000x1200
+Physical density: 160
+Override density: 240
+Opgraderet fra forrige version
