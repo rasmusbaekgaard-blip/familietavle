@@ -75,7 +75,7 @@ fun IndstillingerSkaerm(
     var besked by remember { mutableStateOf<String?>(null) }
     var visGrundskema by remember { mutableStateOf(false) }
 
-    // Indstillingerne lukker, når PIN-oplåsningen udløber (2 min uden berøring).
+    // Indstillingerne lukker, når voksen-koden låses igen (forsiden eller "Lås").
     LaunchedEffect(Unit) {
         while (true) {
             delay(5_000)

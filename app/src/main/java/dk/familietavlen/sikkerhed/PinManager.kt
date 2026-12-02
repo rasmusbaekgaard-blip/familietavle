@@ -32,7 +32,7 @@ sealed interface PinResultat {
  * Voksen-PIN.
  * - Koden gemmes aldrig i klartekst: kun et PBKDF2-hash med tilfældigt salt.
  * - 5 forkerte forsøg spærrer i 1 minut.
- * - Når koden er tastet rigtigt, er appen låst op i 2 minutter.
+ * - Når koden er tastet rigtigt, er appen låst op, indtil tavlen er tilbage på forsiden (laas()).
  */
 class PinManager(private val store: DataStore<Preferences>) {
 
@@ -57,7 +57,7 @@ class PinManager(private val store: DataStore<Preferences>) {
 
     /** Forlænger oplåsningen, fx når en voksen stadig arbejder i indstillingerne. */
     fun forlaengOplaasning() {
-        if (erLaastOp()) _laastOpTil.value = System.currentTimeMillis() + OPLAAST_MS
+        // Oplåsningen gælder indtil forsiden – intet at forlænge.
     }
 
     suspend fun opretPin(pin: String) {
@@ -70,7 +70,7 @@ class PinManager(private val store: DataStore<Preferences>) {
             it[K.fejl] = 0
             it[K.spaerretTil] = 0L
         }
-        _laastOpTil.value = System.currentTimeMillis() + OPLAAST_MS
+        _laastOpTil.value = Long.MAX_VALUE
     }
 
     /** Bruges når PIN er glemt og der er logget ind igen med Google (fase 4). */
@@ -99,7 +99,7 @@ class PinManager(private val store: DataStore<Preferences>) {
                 it[K.fejl] = 0
                 it[K.spaerretTil] = 0L
             }
-            _laastOpTil.value = nu + OPLAAST_MS
+            _laastOpTil.value = Long.MAX_VALUE
             PinResultat.Korrekt
         } else {
             val fejl = (p[K.fejl] ?: 0) + 1

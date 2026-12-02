@@ -53,6 +53,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -185,6 +189,12 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
         erNat(minut, indstillinger.natStart, indstillinger.natSlut) &&
         aktivitet.inaktivMs(nuMs) > VAAGEN_OM_NATTEN_MS
 
+    // Voksen-koden gælder kun, til tavlen er tilbage på forsiden.
+    val laastOpTil by container.pin.laastOpTil.collectAsStateWithLifecycle()
+    LaunchedEffect(fane, laastOpTil) {
+        if (fane == Fane.HJEM && laastOpTil > 0L) container.pin.laas()
+    }
+
     // Skru lysstyrken ned om natten.
     LaunchedEffect(natAktiv) {
         val vindue = (context as? Activity)?.window ?: return@LaunchedEffect
@@ -225,6 +235,18 @@ private fun HovedSkaerm(container: AppContainer, indstillinger: Indstillinger, v
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    if (laastOpTil > 0L) {
+                        // Vises mens voksen-koden er låst op: tryk for at låse med det samme.
+                        FilledTonalButton(
+                            onClick = { container.pin.laas(); fane = Fane.HJEM },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.testTag("laas_knap"),
+                        ) {
+                            Icon(Icons.Filled.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Lås", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                     Spacer(Modifier.height(8.dp))
                     Fane.entries.forEach { f ->

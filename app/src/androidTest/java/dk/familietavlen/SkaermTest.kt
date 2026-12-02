@@ -226,6 +226,40 @@ class SkaermTest {
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
+        trin("voksen_laas") {
+            // Koden låses, når tavlen er tilbage på forsiden.
+            fane("HJEM")
+            Thread.sleep(500)
+            check(!app.container.pin.erLaastOp()) { "Voksen-koden skulle være låst på forsiden" }
+            fane("SKOLE")
+            compose.onAllNodesWithText("Ret dagen").onFirst().performClick()
+            ventTag("pin_OK")
+            foto("skole_kraever_pin")
+            tastPin()
+            vent("Gem dagen")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            // Koden huskes på de andre faner, indtil forsiden.
+            fane("OPSKRIFTER")
+            compose.onNodeWithContentDescription("Ny opskrift").performClick()
+            Thread.sleep(800)
+            check(!harTag("pin_OK")) { "Koden skulle huskes, indtil tavlen er på forsiden" }
+            foto("ny_opskrift_uden_ny_kode")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            check(harTag("laas_knap")) { "Lås-knappen skulle vises, mens koden er låst op" }
+            compose.onNodeWithTag("laas_knap").performClick()
+            Thread.sleep(600)
+            check(!app.container.pin.erLaastOp()) { "Lås-knappen skulle låse" }
+            check(!harTag("laas_knap"))
+            fane("BOERNEHAVE")
+            compose.onAllNodesWithText("Ret dagen").onFirst().performClick()
+            ventTag("pin_OK")
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+            Thread.sleep(400)
+            check(!harTag("pin_OK") && compose.onAllNodesWithText("Gem for denne dag").fetchSemanticsNodes().isEmpty()) {
+                "Børnehaven må ikke kunne rettes uden kode"
+            }
+        }
+
         trin("pligter") {
             fane("PLIGTER")
             foto("pligter")

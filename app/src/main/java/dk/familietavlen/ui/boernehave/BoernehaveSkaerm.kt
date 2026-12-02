@@ -97,6 +97,7 @@ fun BoernehaveSkaerm(container: AppContainer) {
 
 @Composable
 private fun BoernehaveUge(container: AppContainer, barn: ProfileEntity, mandag: LocalDate) {
+    val vagt = LocalPinVagt.current
     val dao = container.db.kindergartenDao()
     val fredag = mandag.plusDays(4)
     val fast by remember(barn.id) { dao.observeWeeklyForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -113,7 +114,7 @@ private fun BoernehaveUge(container: AppContainer, barn: ProfileEntity, mandag: 
             val tekst = note?.text ?: fast.firstOrNull { it.weekday == i + 1 }?.text.orEmpty()
             val erIdag = dato == idag
             Surface(
-                onClick = { redigerDato = dato },
+                onClick = { vagt.kraev("Ret børnehavedagen") { redigerDato = dato } },
                 shape = MaterialTheme.shapes.large,
                 color = if (erIdag) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
                 modifier = Modifier.weight(1f).fillMaxHeight(),

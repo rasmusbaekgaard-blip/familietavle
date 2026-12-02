@@ -62,6 +62,7 @@ import java.util.Locale
 
 @Composable
 fun OpskrifterSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
+    val vagt = LocalPinVagt.current
     val dao = container.db.recipeDao()
     val opskrifter by dao.observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     var soeg by rememberSaveable { mutableStateOf("") }
@@ -75,7 +76,7 @@ fun OpskrifterSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
         Column(Modifier.width(380.dp).fillMaxHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Opskrifter", style = MaterialTheme.typography.displaySmall, modifier = Modifier.weight(1f))
-                FilledTonalButton(onClick = { ny = true }) {
+                FilledTonalButton(onClick = { vagt.kraev("Ny opskrift") { ny = true } }) {
                     Icon(Icons.Filled.Add, contentDescription = "Ny opskrift")
                 }
             }
@@ -199,7 +200,7 @@ private fun OpskriftDetalje(
         }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = paaRediger) { Text("Redigér opskrift") }
+            OutlinedButton(onClick = { vagt.kraev("Redigér ${opskrift.name}") { paaRediger() } }) { Text("Redigér opskrift") }
             TextButton(onClick = {
                 vagt.kraev("Slet ${opskrift.name}") {
                     scope.launch {

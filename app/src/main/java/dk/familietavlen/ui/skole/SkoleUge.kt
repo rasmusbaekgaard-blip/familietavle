@@ -106,6 +106,7 @@ fun SkoleSkaerm(container: AppContainer) {
 
 @Composable
 private fun SkoleUge(container: AppContainer, barn: ProfileEntity, mandag: LocalDate) {
+    val vagt = dk.familietavlen.sikkerhed.LocalPinVagt.current
     val dao = container.db.schoolDao()
     val fredag = mandag.plusDays(4)
     val grund by remember(barn.id) { dao.observeLessonsForChild(barn.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -159,7 +160,7 @@ private fun SkoleUge(container: AppContainer, barn: ProfileEntity, mandag: Local
                         if (timer.isEmpty()) TomTekst(if (aendring?.fri == true) "Fri" else "Ingen timer")
                         timer.forEach { t -> TimeKort(t) }
                     }
-                    OutlinedButton(onClick = { redigerDato = dato }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { vagt.kraev("Ret skoleskemaet") { redigerDato = dato } }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Ret dagen")
