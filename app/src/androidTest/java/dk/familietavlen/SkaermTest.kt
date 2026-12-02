@@ -292,7 +292,7 @@ class SkaermTest {
             fane("NOTER")
             compose.onNodeWithText("Ny note").performClick()
             vent("Ny sticky note")
-            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Hent pakke")
+            compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Hent pakke")
             compose.onNodeWithTag("note_alarm").performClick()
             compose.onNodeWithTag("note_slet_efter").performClick()
             foto("note_med_alarm")
@@ -346,8 +346,8 @@ class SkaermTest {
             compose.onNodeWithText("Ny note").performClick()
             vent("Ny sticky note")
             Thread.sleep(70_000)
-            compose.onAllNodes(hasSetTextAction()).onFirst().performTouchInput { click() }
-            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Test")
+            compose.onAllNodes(hasSetTextAction()).onLast().performTouchInput { click() }
+            compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Test")
             Thread.sleep(70_000)
             compose.mainClock.advanceTimeBy(12_000)
             Thread.sleep(1_000)
