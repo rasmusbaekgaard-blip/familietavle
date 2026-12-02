@@ -28,7 +28,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CalendarEventEntity::class,
         SchoolDateOverrideEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class FamilieDatabase : RoomDatabase() {
@@ -46,8 +46,16 @@ abstract class FamilieDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): FamilieDatabase =
             Room.databaseBuilder(context, FamilieDatabase::class.java, "familietavlen.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
+
+        /** Version 3: alarm på sticky notes. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `sticky_notes` ADD COLUMN `alarmAt` INTEGER")
+                db.execSQL("ALTER TABLE `sticky_notes` ADD COLUMN `sletEfterAlarm` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         /** Version 2: dag-ændringer i skoleskemaet. */
         val MIGRATION_1_2 = object : Migration(1, 2) {

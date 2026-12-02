@@ -287,6 +287,58 @@ class SkaermTest {
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
+        trin("note_alarm") {
+            fane("NOTER")
+            compose.onNodeWithText("Ny note").performClick()
+            vent("Ny sticky note")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Hent pakke")
+            compose.onNodeWithTag("note_alarm").performClick()
+            compose.onNodeWithTag("note_slet_efter").performClick()
+            foto("note_med_alarm")
+            compose.onNodeWithText("Gem").performClick()
+            vent("Hent pakke")
+            foto("note_kort_med_alarm")
+
+            val dao = app.container.db.noteDao()
+            fun ny(tekst: String, slet: Boolean) = runBlocking {
+                dao.upsertNote(dk.familietavlen.data.StickyNoteEntity(
+                    text = tekst, colorArgb = 0xFFFFE082, authorProfileId = null,
+                    createdAt = System.currentTimeMillis(), alarmAt = System.currentTimeMillis() - 1000, sletEfterAlarm = slet,
+                ))
+            }
+            // 1) Afvis uden "slet efter alarm": noten bliver, alarmen er væk.
+            val id1 = ny("Alarm bliver", false)
+            ventTag("alarm_afvis")
+            foto("alarm_ringer")
+            compose.onNodeWithTag("alarm_afvis").performClick()
+            compose.waitUntil(5_000) { !harTag("alarm_afvis") }
+            Thread.sleep(500)
+            val n1 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id1 }
+            check(n1 != null && n1.alarmAt == null) { "Noten skulle blive stående uden alarm: $n1" }
+            // 2) Afvis med "slet efter alarm": noten slettes.
+            val id2 = ny("Alarm slettes", true)
+            ventTag("alarm_afvis")
+            compose.onNodeWithTag("alarm_afvis").performClick()
+            compose.waitUntil(5_000) { !harTag("alarm_afvis") }
+            Thread.sleep(500)
+            val n2 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id2 }
+            check(n2 == null) { "Noten skulle være slettet efter alarmen" }
+            // 3) En overset alarm (mere end 2 min gammel) ringer ikke, men noten bliver.
+            val id3 = runBlocking {
+                dao.upsertNote(dk.familietavlen.data.StickyNoteEntity(
+                    text = "Gammel alarm", colorArgb = 0xFFFFE082, authorProfileId = null,
+                    createdAt = System.currentTimeMillis(), alarmAt = System.currentTimeMillis() - 3 * 60_000, sletEfterAlarm = true,
+                ))
+            }
+            compose.mainClock.advanceTimeBy(3_000)
+            Thread.sleep(2_000)
+            compose.mainClock.advanceTimeBy(3_000)
+            check(!harTag("alarm_afvis")) { "En gammel alarm må ikke ringe" }
+            val n3 = runBlocking { kotlinx.coroutines.flow.first(dao.observeNotes()) }.firstOrNull { it.id == id3 }
+            check(n3 != null && n3.alarmAt == null) { "Gammel alarm skulle stoppes og noten blive: $n3" }
+            foto("noter_efter_alarm")
+        }
+
         trin("inaktivitet_i_dialog") {
             // Arbejde i en dialog skal holde tavlen væk fra forsiden.
             fane("NOTER")

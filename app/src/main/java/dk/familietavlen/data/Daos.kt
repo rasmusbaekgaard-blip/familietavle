@@ -258,6 +258,9 @@ interface NoteDao {
     @Query("SELECT * FROM sticky_notes ORDER BY createdAt DESC")
     fun observeNotes(): Flow<List<StickyNoteEntity>>
 
+    @Query("SELECT * FROM sticky_notes WHERE alarmAt IS NOT NULL ORDER BY alarmAt")
+    fun observeAlarmNotes(): Flow<List<StickyNoteEntity>>
+
     @Query("SELECT * FROM sticky_notes WHERE showOnHome = 1 ORDER BY createdAt DESC")
     fun observeHomeNotes(): Flow<List<StickyNoteEntity>>
 
@@ -266,6 +269,13 @@ interface NoteDao {
 
     @Delete
     suspend fun deleteNote(note: StickyNoteEntity)
+
+    /** Afslutter en alarm – kun hvis den ikke er flyttet til et nyt tidspunkt imens. */
+    @Query("UPDATE sticky_notes SET alarmAt = NULL WHERE id = :id AND alarmAt = :alarmAt")
+    suspend fun stopAlarm(id: Long, alarmAt: Long)
+
+    @Query("DELETE FROM sticky_notes WHERE id = :id AND alarmAt = :alarmAt")
+    suspend fun sletEfterAlarm(id: Long, alarmAt: Long)
 
     @Query("SELECT * FROM todos WHERE done = 0 OR doneAt > :since ORDER BY done, createdAt")
     fun observeTodos(since: Long): Flow<List<TodoEntity>>

@@ -1,5 +1,6 @@
 package dk.familietavlen.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -210,6 +211,10 @@ data class StickyNoteEntity(
     val authorProfileId: Long?,
     val showOnHome: Boolean = true,
     val createdAt: Long,
+    /** Tidspunkt for alarm i appen (null = ingen alarm). */
+    val alarmAt: Long? = null,
+    /** Slet noten, når alarmen afvises. */
+    @ColumnInfo(defaultValue = "0") val sletEfterAlarm: Boolean = false,
 )
 
 @Entity(tableName = "todos")

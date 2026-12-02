@@ -126,6 +126,9 @@ fun FamilieAppRod(container: AppContainer, vagt: PinVagt) {
             else -> HovedSkaerm(container, s, vagt)
         }
         PinVagtDialog(vagt, container.pin)
+        if (s != null && s.opstartFaerdig) {
+            dk.familietavlen.ui.noter.NoteAlarmVagt(container)
+        }
         if (vagt.visGlemt && s != null) {
             GlemtPinDialog(container, s, paaLuk = { vagt.visGlemt = false })
         }

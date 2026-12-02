@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +59,13 @@ import dk.familietavlen.data.ProfileEntity
 import dk.familietavlen.data.StickyNoteEntity
 import dk.familietavlen.data.TodoEntity
 import dk.familietavlen.sikkerhed.LocalPinVagt
+import dk.familietavlen.ui.komponenter.DatoKnap
 import dk.familietavlen.ui.komponenter.FarveVaelger
+import dk.familietavlen.ui.komponenter.TidKnap
+import androidx.compose.material.icons.filled.Alarm
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import dk.familietavlen.ui.komponenter.TomTekst
 import dk.familietavlen.ui.tema.Tavle
 import dk.familietavlen.ui.tema.somFarve
@@ -126,6 +133,18 @@ fun NoterSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
                                     }
                                 }
                                 Spacer(Modifier.height(8.dp))
+                                n.alarmAt?.let { at ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Filled.Alarm, contentDescription = "Alarm", tint = Color(0xFF1C1C1C), modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            alarmTekst(at) + if (n.sletEfterAlarm) " · slettes bagefter" else "",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color(0xFF1C1C1C),
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                }
                                 if (forfatter != null) {
                                     Text("${forfatter.emoji} ${forfatter.name}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF3A3A3A))
                                 }
@@ -197,15 +216,16 @@ fun NoterSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
         NoteDialog(
             start = aaben,
             paaLuk = { redigerer = null; nyNote = false },
-            paaGem = { tekst, farve, forside ->
+            paaGem = { tekst, farve, forside, alarm, slet ->
                 scope.launch {
                     if (aaben != null) {
-                        dao.upsertNote(aaben.copy(text = tekst, colorArgb = farve, showOnHome = forside))
+                        dao.upsertNote(aaben.copy(text = tekst, colorArgb = farve, showOnHome = forside, alarmAt = alarm, sletEfterAlarm = slet))
                     } else {
                         dao.upsertNote(
                             StickyNoteEntity(
                                 text = tekst, colorArgb = farve, authorProfileId = aktivProfil?.id,
                                 showOnHome = forside, createdAt = System.currentTimeMillis(),
+                                alarmAt = alarm, sletEfterAlarm = slet,
                             )
                         )
                     }
@@ -228,19 +248,28 @@ fun NoterSkaerm(container: AppContainer, aktivProfil: ProfileEntity?) {
 private fun NoteDialog(
     start: StickyNoteEntity?,
     paaLuk: () -> Unit,
-    paaGem: (String, Long, Boolean) -> Unit,
+    paaGem: (String, Long, Boolean, Long?, Boolean) -> Unit,
     paaSlet: (() -> Unit)?,
 ) {
     var tekst by remember { mutableStateOf(start?.text ?: "") }
     var farve by remember { mutableStateOf(start?.colorArgb ?: Tavle.noteFarver.first()) }
     var forside by remember { mutableStateOf(start?.showOnHome ?: true) }
+    // Alarm er slået fra som standard.
+    val startAlarm = start?.alarmAt?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
+        ?: LocalDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0)
+    var alarmTil by remember { mutableStateOf(start?.alarmAt != null) }
+    var alarmDato by remember { mutableStateOf(startAlarm.toLocalDate()) }
+    var alarmMinut by remember { mutableStateOf(startAlarm.hour * 60 + startAlarm.minute) }
+    var sletEfter by remember { mutableStateOf(start?.sletEfterAlarm ?: false) }
+    val alarmMs = alarmDato.atTime(alarmMinut / 60, alarmMinut % 60).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val alarmPasseret = alarmTil && alarmMs <= System.currentTimeMillis()
 
     AlertDialog(
         modifier = Modifier.markerAktivitet(),
         onDismissRequest = paaLuk,
         title = { Text(if (start == null) "Ny sticky note" else "Redigér note") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = tekst,
                     onValueChange = { tekst = it.take(200) },
@@ -254,6 +283,35 @@ private fun NoteDialog(
                     Text("Vis på forsiden", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(checked = forside, onCheckedChange = { forside = it })
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Alarm, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Alarm", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = alarmTil,
+                        onCheckedChange = { alarmTil = it },
+                        modifier = Modifier.testTag("note_alarm"),
+                    )
+                }
+                if (alarmTil) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DatoKnap(alarmDato, { alarmDato = it })
+                        TidKnap(alarmMinut, { alarmMinut = it })
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { sletEfter = !sletEfter },
+                    ) {
+                        Checkbox(checked = sletEfter, onCheckedChange = { sletEfter = it }, modifier = Modifier.testTag("note_slet_efter"))
+                        Text("Slet efter alarm", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Text(
+                        if (alarmPasseret) "Tidspunktet er allerede passeret – vælg et senere."
+                        else "Alarmen ringer her på tavlen, til den afvises (højst 2 minutter).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (alarmPasseret) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -261,7 +319,10 @@ private fun NoteDialog(
                 if (paaSlet != null) TextButton(onClick = paaSlet) { Text("Slet", color = MaterialTheme.colorScheme.error) }
                 Spacer(Modifier.width(8.dp))
                 TextButton(onClick = paaLuk) { Text("Annuller") }
-                Button(onClick = { paaGem(tekst.trim(), farve, forside) }, enabled = tekst.isNotBlank()) { Text("Gem") }
+                Button(
+                    onClick = { paaGem(tekst.trim(), farve, forside, if (alarmTil) alarmMs else null, alarmTil && sletEfter) },
+                    enabled = tekst.isNotBlank() && !alarmPasseret,
+                ) { Text("Gem") }
             }
         },
     )

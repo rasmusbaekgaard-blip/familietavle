@@ -470,6 +470,10 @@ private fun StickyNote(n: StickyNoteEntity, forfatter: ProfileEntity?, modifier:
                 maxLines = maksLinjer,
                 overflow = TextOverflow.Ellipsis,
             )
+            n.alarmAt?.let { at ->
+                Spacer(Modifier.height(6.dp))
+                Text("⏰ " + dk.familietavlen.ui.noter.alarmTekst(at), style = MaterialTheme.typography.bodySmall, color = Color(0xFF1C1C1C))
+            }
             if (forfatter != null) {
                 Spacer(Modifier.height(6.dp))
                 Text("${forfatter.emoji} ${forfatter.name}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF3A3A3A))
