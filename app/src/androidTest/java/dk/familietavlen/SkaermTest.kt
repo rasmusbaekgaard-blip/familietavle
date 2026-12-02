@@ -285,6 +285,23 @@ class SkaermTest {
             compose.onAllNodesWithText("Annuller").onLast().performClick()
         }
 
+        trin("inaktivitet_i_dialog") {
+            // Arbejde i en dialog skal holde tavlen væk fra forsiden.
+            fane("NOTER")
+            compose.onNodeWithText("Ny note").performClick()
+            vent("Ny sticky note")
+            Thread.sleep(70_000)
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Test")
+            Thread.sleep(70_000)
+            compose.mainClock.advanceTimeBy(12_000)
+            Thread.sleep(1_000)
+            foto("dialog_efter_140_sek")
+            check(compose.onAllNodesWithText("Ny sticky note").fetchSemanticsNodes().isNotEmpty()) {
+                "Dialogen blev lukket af tilbage-til-forsiden, selvom der blev arbejdet i den"
+            }
+            compose.onAllNodesWithText("Annuller").onLast().performClick()
+        }
+
         trin("forside_igen") {
             fane("HJEM")
             foto("forside_efter")
