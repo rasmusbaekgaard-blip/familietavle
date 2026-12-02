@@ -2,7 +2,6 @@ package dk.familietavlen.sikkerhed
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
@@ -39,9 +38,18 @@ fun Modifier.skjulTastaturVedTryk(): Modifier = composed {
     pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            // Final: efter at knapper og tekstfelter har haft trykket. null = nogen tog det, eller det blev til et træk.
-            val op = waitForUpOrCancellation(PointerEventPass.Final)
-            if (op != null) {
+            // Følg trykket i Final-pas, dvs. efter at knapper, tekstfelter og rulning har haft det.
+            // Har nogen taget trykket (eller rullet), gør vi intet.
+            var skjul = false
+            while (true) {
+                val haendelse = awaitPointerEvent(PointerEventPass.Final)
+                if (haendelse.changes.any { it.isConsumed }) break
+                if (haendelse.changes.all { !it.pressed }) {
+                    skjul = true
+                    break
+                }
+            }
+            if (skjul) {
                 fokus.clearFocus(force = true)
                 tastatur?.hide()
             }
